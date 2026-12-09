@@ -30,6 +30,7 @@ class Evidence:
     highlight: str | None = None
     url: str | None = None
     accession: str | None = None
+    data_url: str | None = None  # the XBRL concept's data on data.sec.gov, for a fact
 
 
 @dataclass

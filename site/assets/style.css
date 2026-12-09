@@ -32,7 +32,7 @@ a { color: var(--math); }
   font-size: 14px;
 }
 .label { font-weight: 700; letter-spacing: 0.02em; }
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
 #brief-picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
 #brief-picker button {
@@ -57,10 +57,14 @@ button.chip {
 .chip.cut, .verb-cut { background: var(--cut); color: #fff; }
 #evidence h2 { padding: 4px 10px; border-radius: 4px; }
 #evidence {
-  position: sticky; top: 12px; align-self: start; background: #fff;
+  position: sticky; top: 12px; z-index: 1; align-self: start; background: #fff;
   border: 1px solid var(--line); padding: 10px 16px 16px; max-height: 92vh; overflow: auto;
+  overflow-x: hidden;
 }
-.passage { background: var(--bg); padding: 8px; border-radius: 4px; font-size: 14px; }
+.passage {
+  background: var(--bg); padding: 8px; border-radius: 4px; font-size: 14px;
+  overflow-wrap: anywhere;
+}
 mark { background: #ffe58a; }
 pre.math { white-space: pre-wrap; font-size: 13px; background: var(--bg); padding: 8px; }
 .question { font-weight: 600; color: var(--ask); }
@@ -74,7 +78,20 @@ ul.checks { padding-left: 18px; font-size: 13px; }
 table { border-collapse: collapse; width: 100%; background: #fff; font-size: 14px; }
 th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
 th { background: var(--bg); }
-.tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+.tables-flow { max-width: 1140px; }
+.tables-flow table { margin: 6px 0 4px; }
+.tables-flow p { font-size: 14px; color: var(--muted); margin: 6px 0 14px; }
+.side > h2 { font-size: 16px; }
+.glance .card {
+  background: #fff; border: 1px solid var(--line); padding: 6px 10px 10px; overflow-x: auto;
+}
+.glance .card + .card { margin-top: 10px; }
+.glance table { font-size: 11px; }
+.glance th, .glance td { padding: 3px 4px; }
+.takeaway {
+  background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--ask);
+  padding: 10px 14px; font-weight: 600;
+}
 footer { color: var(--muted); font-size: 14px; padding: 20px; }
 .counts strong { color: var(--ink); }
 ul.next-step { list-style: none; margin: 0; }

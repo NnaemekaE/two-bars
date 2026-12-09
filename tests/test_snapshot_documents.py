@@ -21,6 +21,7 @@ from asofkit import EdgarClient
 from asofkit.ratelimit import TokenBucket
 from twobars import results
 from twobars.bar1.check import check_claim
+from twobars.config import SNAPSHOT_COMMAND
 from twobars.generate import variants
 from twobars.generate.schema import Cite, Claim
 from twobars.pipeline import run
@@ -57,7 +58,10 @@ def test_makefile_runs_the_documented_commands() -> None:
     assert re.search(r"^snapshot:\n\t.*python -m twobars\.snapshot\.build", make, re.M)
     assert re.search(r"^results:\n(?:\t.*\n)*\t.*python -m twobars\.results", make, re.M)
     readme = (REPO / "README.md").read_text("utf-8")
-    assert "SEC_USER_AGENT='Your Name you@example.org' make snapshot && make results" in readme
+    assert SNAPSHOT_COMMAND == (
+        "SEC_USER_AGENT='Your Name you@example.org' make snapshot && make results"
+    )
+    assert SNAPSHOT_COMMAND in readme
 
 
 def test_without_a_user_agent_no_request_is_sent(tmp_path, public_copy, monkeypatch) -> None:

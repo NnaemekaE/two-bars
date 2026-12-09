@@ -1,6 +1,7 @@
 {% extends "base.html.j2" %}
 {% block main %}
 <p><a href="../index.html">All companies</a></p>
+{% if takeaway %}<p class="takeaway">{{ takeaway }}</p>{% endif %}
 <div id="brief-picker" role="group" aria-label="Choose a brief">
 {% for b in briefs %}
   <button type="button" data-brief="{{ b.id }}" aria-pressed="false">{{ b.title }}</button>
@@ -37,12 +38,16 @@
 </section>
 {% endfor %}
 </div>
+<div class="side">
 <aside id="evidence" tabindex="-1" aria-live="polite">
   <h2>Receipt</h2>
   <p class="hint">Click a colored chip to see the source passage and the checks.</p>
 </aside>
+<h2>At a glance</h2>
+{{ glance|safe }}
 </div>
-<h2>Beside it</h2>
+</div>
+<h2>Full results</h2>
 {{ tables|safe }}
 {% endblock %}
 {% block scripts %}

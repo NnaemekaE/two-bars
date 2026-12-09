@@ -44,7 +44,11 @@ def test_brief_pages_carry_labels_counts_and_data(pipeline_run) -> None:
         data = json.loads(s.find(id="briefs-data").string)
         sections = s.select("section.brief")
         assert len(sections) == len(data["briefs"]) == 6
-        assert data["default_brief"].startswith("tpl-grounded_specific-")
+        # The page opens on the grounded brief: correct, and still not actionable.
+        assert data["default_brief"] == f"tpl-grounded-{c.ticker}-s1"
+        assert data["spans_pending"] is (len(c.spans) == 0)
+        takeaway = s.select_one("p.takeaway").get_text()
+        assert takeaway.startswith("Right and still not useful.") and "templates" in takeaway
         text = s.get_text(" ")
         assert "ILLUSTRATIVE" in text and "pending run" in text
         for sec, d in zip(sections, data["briefs"], strict=True):
@@ -87,3 +91,33 @@ def test_site_records_the_results_sha() -> None:
     sha = site.results_sha((REPO / "RESULTS.md").read_text("utf-8"))
     assert re.fullmatch(r"[0-9a-f]{40}(-dirty)?|unknown", sha)
     assert sha in (SITE / "index.html").read_text("utf-8")
+
+
+def test_glance_tables_repeat_results_md(pipeline_run) -> None:
+    """The compact tables beside the brief are cut from RESULTS.md, not computed again."""
+    sections: dict[str, list[list[str]]] = {}
+    for line in (REPO / "RESULTS.md").read_text("utf-8").splitlines():
+        if line.startswith("### "):
+            current = line[4:]
+            sections[current] = []
+        elif line.startswith("|"):
+            sections[current].append([c.strip() for c in line.strip("|").split("|")])
+    s = BeautifulSoup((SITE / "brief" / "INTC.html").read_text("utf-8"), "html.parser")
+    cards = s.select(".glance .card")
+    assert [c.h3.get_text() for c in cards] == [g[0] for g in site.GLANCE]
+    for card, (prefix, keep) in zip(cards, site.GLANCE, strict=True):
+        rows = next(v for k, v in sections.items() if k.startswith(prefix))
+        head = rows[0]
+        idx = [head.index(k) for k in keep] if keep else list(range(len(head)))
+        expected = [[r[i] for i in idx] for r in rows[2:]]
+        got = [[td.get_text() for td in tr.select("td")] for tr in card.select("tr")[1:]]
+        assert got == expected, prefix
+
+
+def test_banner_has_no_markdown_and_receipts_do_not_scroll_the_page() -> None:
+    s = BeautifulSoup((SITE / "index.html").read_text("utf-8"), "html.parser")
+    assert "`" not in s.select_one(".banner").get_text()
+    js = (SITE / "assets" / "app.js").read_text("utf-8")
+    assert "focus({ preventScroll: true })" in js
+    css = (SITE / "assets" / "style.css").read_text("utf-8")
+    assert ".tables-flow" in css and "overflow-wrap: anywhere" in css

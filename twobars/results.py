@@ -39,6 +39,7 @@ from twobars.config import (
     REPO,
     SEED,
     SNAPSHOT_AT,
+    SNAPSHOT_COMMAND,
 )
 from twobars.generate.schema import VARIANT_TITLES, VARIANTS
 from twobars.llm.client import DEFAULT_ANTHROPIC_MODEL
@@ -60,8 +61,7 @@ TOOLS = (
 STATUS_ORDER = ("verified", "stale", "failed", "unchecked")
 SPANS_PENDING = (
     "pending: www.sec.gov sends filing documents only to a program whose User-Agent names a "
-    "person and a contact; run `SEC_USER_AGENT='Your Name you@example.org' make snapshot && "
-    "make results`"
+    f"person and a contact; run `{SNAPSHOT_COMMAND}`"
 )
 STATUS_HEAD = (
     "| Variant | Briefs | Sentences | Verified | of which inferences | Stale | Failed a check "

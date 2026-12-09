@@ -31,6 +31,14 @@ def concept_of(method: str) -> str:
     return f"us-gaap:{m.group(1)}" if m else ""
 
 
+def concept_url(cik: str, concept: str) -> str:
+    """Every value the company reported for one us-gaap concept, on data.sec.gov."""
+    tag = concept.removeprefix("us-gaap:")
+    return (
+        f"https://data.sec.gov/api/xbrl/companyconcept/CIK{str(cik).zfill(10)}/us-gaap/{tag}.json"
+    )
+
+
 def cash_phrase(concept: str) -> str:
     if "RestrictedCash" in concept:
         return "cash, cash equivalents, and restricted cash"

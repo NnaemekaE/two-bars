@@ -14,14 +14,14 @@
     <span class="label">ILLUSTRATIVE</span>: the briefs on this page are deterministic templates
     written from public SEC data, not model output.
     <span class="label">MEASURED</span>: checks and verbs come from <code>make results</code> at
-    commit <code title="2c748812606f490a392a12c153c8e8554e9ce58c-dirty">2c74881</code>; counts marked known by construction
+    commit <code title="74d191c226e58bd18c25630c5be9aa3f8726dbe9-dirty">74d191c</code>; counts marked known by construction
     are not measured. Templates are written from the same facts the checks read, so their
     results test the checker, not any generator.
     <span class="label">DRAFT v0.1</span>: the rubric will have one rater; no labels exist yet.
     <span class="label">NOT A CLAIM</span>: nothing here describes any vendor's product, data,
     terms, or methods, or any company's prospects.
-    LLM briefs: pending run (`make llm`); none is shown or summarized here.
-    <br>10-K and 10-Q quotes: pending. www.sec.gov sends filing documents only to a program whose User-Agent names a person and a contact, and this repository ships no one&#39;s contact. Receipts show the XBRL fact or the 8-K item instead. To fetch them: SEC_USER_AGENT=&#39;Your Name you@example.org&#39; make snapshot &amp;&amp; make results.
+    LLM briefs: pending run (<code>make llm</code>); none is shown or summarized here.
+    <br>10-K and 10-Q quotes: pending. www.sec.gov sends filing documents only to a program whose User-Agent names a person and a contact, and this repository ships no one's contact. Receipts show the XBRL fact or the 8-K item instead. To fetch them: <code>SEC_USER_AGENT=&#x27;Your Name you@example.org&#x27; make snapshot &amp;&amp; make results</code>.
   </div>
 </header>
 <main>
@@ -30,64 +30,73 @@
 <p>Which sentences of an AI account brief can a seller say out loud, and is a judge good
 enough to check that at scale? Each sentence earns a receipt from the filing, becomes a
 discovery question, or gets cut.</p>
+<p class="takeaway">Right and still not useful. 16 of 16 grounded briefs are correct and not actionable; 16 of 16 specific briefs, written to fill every next-step field, are correct and actionable. Each company page opens on the grounded brief and says what it lacks. All of these are templates, so they show the two bars separating, not how a model writes.</p>
 <h2>Briefs by company</h2>
 <table>
-  <tr><th>Company</th><th>Sector</th><th>Shown brief</th><th>Verbs in the shown brief</th></tr>
+  <tr><th>Company</th><th>Sector</th><th>Shown first</th><th>The two bars</th><th>Verbs</th></tr>
   
   <tr>
     <td><a href="brief/INTC.html">Intel (INTC)</a></td>
     <td>semiconductors</td>
-    <td>Grounded plus specificity, sample 1 (template)</td>
-    <td>9 say it, 4 show the math, 3 ask it, 0 check first, 0 cut.</td>
+    <td>Grounded, sample 1 (template)</td>
+    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to Intel: yes (criterion 1; 10 anchors in 158 words, density 6.33).</td>
+    <td>6 say it, 3 show the math, 2 ask it, 0 check first, 0 cut.</td>
   </tr>
   
   <tr>
     <td><a href="brief/AMD.html">Advanced Micro Devices (AMD)</a></td>
     <td>semiconductors</td>
-    <td>Grounded plus specificity, sample 1 (template)</td>
-    <td>9 say it, 4 show the math, 3 ask it, 0 check first, 0 cut.</td>
+    <td>Grounded, sample 1 (template)</td>
+    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to Advanced Micro Devices: yes (criterion 1; 6 anchors in 175 words, density 3.43).</td>
+    <td>6 say it, 3 show the math, 2 ask it, 0 check first, 0 cut.</td>
   </tr>
   
   <tr>
     <td><a href="brief/MU.html">Micron Technology (MU)</a></td>
     <td>semiconductors</td>
-    <td>Grounded plus specificity, sample 1 (template)</td>
-    <td>8 say it, 5 show the math, 3 ask it, 0 check first, 0 cut.</td>
+    <td>Grounded, sample 1 (template)</td>
+    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to Micron Technology: yes (criterion 1; 11 anchors in 172 words, density 6.40).</td>
+    <td>6 say it, 3 show the math, 2 ask it, 0 check first, 0 cut.</td>
   </tr>
   
   <tr>
     <td><a href="brief/ADI.html">Analog Devices (ADI)</a></td>
     <td>semiconductors</td>
-    <td>Grounded plus specificity, sample 1 (template)</td>
-    <td>8 say it, 4 show the math, 3 ask it, 0 check first, 0 cut.</td>
+    <td>Grounded, sample 1 (template)</td>
+    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to Analog Devices: yes (criterion 1; 8 anchors in 160 words, density 5.00).</td>
+    <td>5 say it, 4 show the math, 2 ask it, 0 check first, 0 cut.</td>
   </tr>
   
   <tr>
     <td><a href="brief/HON.html">Honeywell International (HON)</a></td>
     <td>industrial machinery</td>
-    <td>Grounded plus specificity, sample 1 (template)</td>
-    <td>9 say it, 4 show the math, 2 ask it, 0 check first, 0 cut.</td>
+    <td>Grounded, sample 1 (template)</td>
+    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to Honeywell International: yes (criterion 1; 6 anchors in 154 words, density 3.90).</td>
+    <td>6 say it, 3 show the math, 2 ask it, 0 check first, 0 cut.</td>
   </tr>
   
   <tr>
     <td><a href="brief/EMR.html">Emerson Electric (EMR)</a></td>
     <td>industrial machinery</td>
-    <td>Grounded plus specificity, sample 1 (template)</td>
-    <td>7 say it, 4 show the math, 3 ask it, 0 check first, 0 cut.</td>
+    <td>Grounded, sample 1 (template)</td>
+    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to Emerson Electric: yes (criterion 1; 7 anchors in 162 words, density 4.32).</td>
+    <td>5 say it, 3 show the math, 2 ask it, 0 check first, 0 cut.</td>
   </tr>
   
   <tr>
     <td><a href="brief/MMM.html">3M (MMM)</a></td>
     <td>industrial machinery</td>
-    <td>Grounded plus specificity, sample 1 (template)</td>
-    <td>8 say it, 5 show the math, 3 ask it, 0 check first, 0 cut.</td>
+    <td>Grounded, sample 1 (template)</td>
+    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to 3M: yes (criterion 1; 4 anchors in 169 words, density 2.37).</td>
+    <td>6 say it, 3 show the math, 2 ask it, 0 check first, 0 cut.</td>
   </tr>
   
   <tr>
     <td><a href="brief/CAT.html">Caterpillar (CAT)</a></td>
     <td>industrial machinery</td>
-    <td>Grounded plus specificity, sample 1 (template)</td>
-    <td>9 say it, 4 show the math, 2 ask it, 0 check first, 0 cut.</td>
+    <td>Grounded, sample 1 (template)</td>
+    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to Caterpillar: yes (criterion 1; 7 anchors in 157 words, density 4.46).</td>
+    <td>6 say it, 3 show the math, 2 ask it, 0 check first, 0 cut.</td>
   </tr>
   
 </table>

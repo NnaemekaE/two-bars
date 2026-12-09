@@ -46,6 +46,8 @@ BACKCAST_DEFAULT = REPO.parent / "backcast"
 # local, untracked file named by this variable (one name per line). Without it nothing is
 # excluded by name; the lookalike walk still names only same-sector candidates.
 EXCLUDE_FILE_ENV = "TWOBARS_EXCLUDE_FILE"
+# The one documented way to fetch the pending 10-K and 10-Q passages (README, pages, errors).
+SNAPSHOT_COMMAND = "SEC_USER_AGENT='Your Name you@example.org' make snapshot && make results"
 
 TARGETS_PER_SECTOR = 4
 SECTORS_IN_SNAPSHOT = 2

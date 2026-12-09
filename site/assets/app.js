@@ -78,7 +78,9 @@
       panel.appendChild(el("h3", null, "The math"));
       panel.appendChild(el("pre", "math", c.math));
     }
-    panel.appendChild(el("h3", null, "Status: " + c.status));
+    var ask = c.verb === "Ask it";
+    var status = ask ? "premise verified; conclusion not checked (asked as a question)" : c.status;
+    panel.appendChild(el("h3", null, "Status: " + status));
     panel.appendChild(el("p", "reason", c.reason));
     if (c.evidence.length) {
       panel.appendChild(el("h3", null, "Source"));
@@ -86,6 +88,19 @@
         var box = el("div", "source");
         box.appendChild(el("p", "source-kind", e.source));
         box.appendChild(highlighted(e.text, e.highlight));
+        if (e.source === "XBRL fact" && data.spans_pending) {
+          box.appendChild(el("p", "hint", "Filing passage pending: www.sec.gov needs a " +
+            "User-Agent with a contact (SEC_USER_AGENT, then make snapshot). Showing the XBRL " +
+            "fact the filing reported."));
+        }
+        if (e.data_url) {
+          var d = el("a", null, "XBRL data on data.sec.gov");
+          d.href = e.data_url;
+          d.target = "_blank";
+          d.rel = "noopener noreferrer";
+          box.appendChild(d);
+          box.appendChild(document.createTextNode(" "));
+        }
         if (e.url) {
           var a = el("a", null, "Open on sec.gov");
           if (e.url.indexOf("wikidata.org") >= 0) a.textContent = "Open on wikidata.org";
@@ -105,9 +120,13 @@
       var li = el("li", "check-" + mark, k.name + " (" + mark + "): " + k.detail);
       list.appendChild(li);
     });
+    if (ask) {
+      list.appendChild(el("li", "check-pending",
+        "conclusion (not checked): rewritten as a question for the customer"));
+    }
     panel.appendChild(el("h3", null, "Checks"));
     panel.appendChild(list);
-    panel.focus();
+    panel.focus({ preventScroll: true });
   }
 
   document.addEventListener("click", function (ev) {
@@ -122,6 +141,8 @@
     if (pick) showBrief(pick.getAttribute("data-brief"));
   });
 
-  var start = window.location.hash.slice(1);
-  showBrief(byId[start] ? start : data.default_brief);
+  // "#<brief id>" opens a brief; "#<brief id>/<n>" also opens the receipt of sentence n.
+  var start = window.location.hash.slice(1).split("/");
+  showBrief(byId[start[0]] ? start[0] : data.default_brief);
+  if (byId[start[0]] && start.length > 1) showClaim(start[0], Number(start[1]));
 })();

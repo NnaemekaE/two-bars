@@ -46,7 +46,7 @@ from asofkit.edgar import OfflineCacheMiss, SecHttpError
 from asofkit.schemas import to_arrow
 from asofkit.store import write_parquet
 from twobars import core
-from twobars.config import APP_NAME, CACHE, PUBLIC, SNAPSHOT_AT
+from twobars.config import APP_NAME, CACHE, PUBLIC, SNAPSHOT_AT, SNAPSHOT_COMMAND
 from twobars.core import sha256_file
 from twobars.snapshot import lookalikes as lk
 from twobars.snapshot import officers as off
@@ -83,8 +83,7 @@ SPAN_COLUMNS = [
 ]
 PENDING_UA = (
     "pending: SEC_USER_AGENT is not set. www.sec.gov serves filing documents only to a "
-    "User-Agent that names a person and a contact (HTTP 403 otherwise). Run "
-    "SEC_USER_AGENT='Your Name you@example.org' make snapshot && make results."
+    f"User-Agent that names a person and a contact (HTTP 403 otherwise). Run {SNAPSHOT_COMMAND}."
 )
 REFUSED = (
     "pending: www.sec.gov refused the User-Agent (HTTP {status}). SEC_USER_AGENT must name a "

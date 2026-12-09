@@ -13,21 +13,29 @@ with human labels. The project explores problems in GTM decision systems.
 ## The 2-minute artifact
 
 Open `site/brief/INTC.html` (or any page under `site/brief/`) from disk in a browser. No
-server and no network are needed.
+server and no network are needed. `site/brief/INTC.html#tpl-grounded-INTC-s1/9` opens a brief
+with the receipt of one sentence already showing.
+
+The takeaway at the top of each page: right and still not useful. The page opens on the
+grounded brief, every sentence verified, and says which of the six actionable criteria it
+lacks. The specific brief, written to fill every field, is one click away.
 
 - One brief for one company, 10 to 16 sentences, each with a colored verb chip:
   **Say it** (verified and fresh), **Show the math** (derived from verified figures),
   **Ask it** (an inference rewritten as a question for the customer), **Check first**
   (correct but stale, or no rule covers it), **Cut** (fails verification; listed under
-  "what we could not stand behind").
+  "what we could not stand behind"). Template briefs skip facts older than the freshness
+  limit, so they never show Check first; the mutation test plants sentences that do.
 - Click a chip: the panel shows the passage behind the sentence (an XBRL fact card or an
   8-K item caption) with the matched value highlighted, every check that ran, the
-  arithmetic for derived figures, and a link to the filing on sec.gov.
+  arithmetic for derived figures, a link to the XBRL data on data.sec.gov, and a link to
+  the filing on sec.gov. Until 10-K and 10-Q passages are fetched, the panel says so.
 - Under the brief: the recommended next step field by field (engage, owner, timeframe, why
   now, stake, what would change it) and one line per bar: correct or not, and how many of
   the six actionable criteria it meets.
-- A footer counts the verbs. Beside the brief: the mutation table, anchor density, the
-  correct-by-actionable quadrant, and the judge acceptance table.
+- A footer counts the verbs. Beside the brief, at a glance: the correct-by-actionable
+  quadrant, the mutation test, and the judge acceptance table, cut from `RESULTS.md`. The
+  full results follow below the brief.
 - `site/index.html` lists all eight companies.
 
 The briefs on the page are deterministic templates (ILLUSTRATIVE), written from public SEC

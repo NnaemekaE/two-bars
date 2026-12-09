@@ -72,7 +72,9 @@ def reporters(company: CompanySnapshot, attribute: str, period: Period) -> set[s
 
 def _evidence(company: CompanySnapshot, row: pd.Series, highlight: str | None) -> Evidence:
     url = row["source_url"] if str(row["source_url"]).startswith("http") else None
-    return Evidence("XBRL fact", xbrl.fact_card(row), highlight, url, row["accession"])
+    concept = xbrl.concept_of(row["method"])
+    data_url = xbrl.concept_url(company.cik, concept) if concept else None
+    return Evidence("XBRL fact", xbrl.fact_card(row), highlight, url, row["accession"], data_url)
 
 
 def _fmt_b(v: float) -> str:
