@@ -1,0 +1,21 @@
+{% extends "base.html.j2" %}
+{% block main %}
+<h2>The decision this supports</h2>
+<p>Which sentences of an AI account brief can a seller say out loud, and is a judge good
+enough to check that at scale? Each sentence earns a receipt from the filing, becomes a
+discovery question, or gets cut.</p>
+<h2>Briefs by company</h2>
+<table>
+  <tr><th>Company</th><th>Sector</th><th>Shown brief</th><th>Verbs in the shown brief</th></tr>
+  {% for c in companies %}
+  <tr>
+    <td><a href="brief/{{ c.ticker }}.html">{{ c.name }} ({{ c.ticker }})</a></td>
+    <td>{{ c.sector }}</td>
+    <td>{{ c.default_title }}</td>
+    <td>{{ c.footer }}</td>
+  </tr>
+  {% endfor %}
+</table>
+<h2>Results from the run</h2>
+{{ tables|safe }}
+{% endblock %}

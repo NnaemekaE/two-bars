@@ -1,0 +1,51 @@
+{% extends "base.html.j2" %}
+{% block main %}
+<p><a href="../index.html">All companies</a></p>
+<div id="brief-picker" role="group" aria-label="Choose a brief">
+{% for b in briefs %}
+  <button type="button" data-brief="{{ b.id }}" aria-pressed="false">{{ b.title }}</button>
+{% endfor %}
+</div>
+<div class="layout">
+<div>
+{% for b in briefs %}
+<section class="brief" data-brief="{{ b.id }}"{% if not loop.first %} hidden{% endif %}>
+  <h2>{{ b.title }}</h2>
+  <p class="sub">{{ b.label }}. {{ b.n }} sentences. Brief id <code>{{ b.id }}</code>.</p>
+  {% for g in b.groups %}
+  <div class="group">
+    <h3>{{ g.title }}</h3>
+    <ol class="claims">
+    {% for c in g.claims %}
+      <li>
+        <button type="button" class="chip {{ c.verb_slug }}" data-brief="{{ b.id }}"
+          data-index="{{ c.index }}" aria-label="{{ c.verb }}: show the receipt">{{ c.verb }}</button>
+        <span>{% if c.question %}{{ c.question }}<span class="orig">From: {{ c.text }}</span>{% else %}{{ c.text }}{% endif %}</span>
+      </li>
+    {% endfor %}
+    </ol>
+  </div>
+  {% endfor %}
+  <h3>Recommended next step (not checked by Bar 1)</h3>
+  <ul class="next-step">
+  {% for part in b.next_step %}
+    <li>{{ part }}</li>
+  {% endfor %}
+  </ul>
+  <p class="bars"><strong>Bar 1:</strong> {{ b.bar1 }}. <strong>Bar 2:</strong> {{ b.bar2 }}</p>
+  <p class="counts">This brief: {{ b.footer }}</p>
+</section>
+{% endfor %}
+</div>
+<aside id="evidence" tabindex="-1" aria-live="polite">
+  <h2>Receipt</h2>
+  <p class="hint">Click a colored chip to see the source passage and the checks.</p>
+</aside>
+</div>
+<h2>Beside it</h2>
+{{ tables|safe }}
+{% endblock %}
+{% block scripts %}
+<script type="application/json" id="briefs-data">{{ data_json|safe }}</script>
+<script src="../assets/app.js"></script>
+{% endblock %}

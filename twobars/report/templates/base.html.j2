@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<link rel="stylesheet" href="{{ root }}assets/style.css">
+</head>
+<body>
+<header>
+  <h1>{{ heading }}</h1>
+  <p class="sub">{{ subheading }}</p>
+  <div class="banner">
+    <span class="label">ILLUSTRATIVE</span>: the briefs on this page are deterministic templates
+    written from public SEC data, not model output.
+    <span class="label">MEASURED</span>: every check, verb, and count comes from
+    <code>make results</code> at commit <code>{{ sha }}</code>.
+    <span class="label">DRAFT v0.1</span>: the rubric has one rater, and its labels are pending.
+    <span class="label">NOT A CLAIM</span> about any company's prospects.
+    LLM briefs: {{ llm_note }}
+  </div>
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+<footer>
+  <p class="counts">{{ footer }}</p>
+  <p>Data: SEC EDGAR (XBRL company facts, submissions, filing index). Not affiliated with or
+  endorsed by the SEC. Snapshot as of {{ as_of }}. Code MIT.</p>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

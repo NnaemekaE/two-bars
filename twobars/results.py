@@ -1,0 +1,418 @@
+"""Write RESULTS.md, sync the README results block, and write the exports (`make results`).
+
+Every number in the README and on the site comes from `pipeline.run()`. The block between
+the results markers in README.md must be byte-identical to the one in RESULTS.md, and a test
+recomputes the block from committed data and compares it.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import platform
+import re
+import subprocess
+from collections import Counter
+from importlib.metadata import version
+from pathlib import Path
+
+import pandas as pd
+
+from twobars import verbs
+from twobars.bar1 import mutate
+from twobars.bar2 import acceptance, construction
+from twobars.bar2.judges import CRITERIA
+from twobars.config import (
+    ACTIONABLE_CRITERIA_BAR,
+    ANCHOR_DENSITY_BAR,
+    CORRECT_SHARE_BAR,
+    LLM_CACHE,
+    PUBLIC,
+    REPO,
+    SEED,
+    SNAPSHOT_AT,
+)
+from twobars.generate.schema import VARIANT_TITLES, VARIANTS
+from twobars.llm.client import DEFAULT_ANTHROPIC_MODEL
+from twobars.pipeline import BriefRun, Run, run
+
+START, END = "<!-- results:start -->", "<!-- results:end -->"
+COMMAND = "make results  (uv run python -m twobars.results)"
+TOOLS = (
+    "asofkit", "pandas", "pyarrow", "numpy", "pydantic", "jinja2", "beautifulsoup4", "httpx",
+    "anthropic",
+)  # fmt: skip
+STATUS_ORDER = ("verified", "stale", "failed", "unchecked")
+CRITERION_TITLES = {c: f"{c[1]}. {CRITERIA[c]['name']}" for c in CRITERIA}
+
+
+def git_sha() -> str:
+    try:
+        sha = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=True
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return sha + ("-dirty" if dirty else "")
+
+
+def f2(x: float | None) -> str:
+    return "n/a" if x is None else f"{x:.2f}"
+
+
+def _by_variant(runs: list[BriefRun]) -> dict[str, list[BriefRun]]:
+    return {v: [r for r in runs if r.brief.variant == v] for v in VARIANTS}
+
+
+def snapshot_lines(r: Run) -> list[str]:
+    targets = pd.read_csv(PUBLIC / "targets.csv", dtype=str)
+    looks = pd.read_csv(PUBLIC / "lookalikes.csv", dtype=str)
+    manifest = json.loads((PUBLIC / "MANIFEST.json").read_text("utf-8"))
+    sectors = ", ".join(
+        f"{s}: {', '.join(sorted(g['ticker']))}" for s, g in targets.groupby("sector_bucket")
+    )
+    levels = Counter(looks["sic_match_level"])
+    tcos = [r.snap.companies[e] for e in r.snap.targets]
+    facts = sum(len(c.facts) for c in tcos)
+    events = sum(len(c.events) for c in tcos)
+    spans = manifest["files"]["spans.parquet"]["rows"]
+    officers = manifest["files"]["officers.parquet"]["rows"]
+    span_note = (
+        f"{spans}"
+        if spans
+        else "0 (pending: www.sec.gov needs SEC_USER_AGENT with a contact; see docs)"
+    )
+    off_note = (
+        f"{officers}"
+        if officers
+        else "0 (pending: Wikidata needs WIKIDATA_USER_AGENT with a contact; see docs)"
+    )
+    return [
+        "### Snapshot (MEASURED)",
+        "",
+        "| Item | Value |",
+        "|---|---|",
+        f"| Snapshot instant (ASSUMPTION: end of the core data window) | "
+        f"{SNAPSHOT_AT.isoformat()} |",
+        f"| Companies | {len(targets)} ({sectors}) |",
+        f"| Lookalikes (4 per company) | {len(looks)}: exact SIC {levels.get('4', 0)}, "
+        f"3-digit {levels.get('3', 0)}, 2-digit {levels.get('2', 0)} |",
+        f"| XBRL facts known at the snapshot, newest per period (8 companies) | {facts} |",
+        f"| 8-K item rows in the 12 months before the snapshot (8 companies) | {events} |",
+        f"| 10-K and 10-Q spans (Items 1, 1A, 7; 10-Q MD&A) | {span_note} |",
+        f"| CEO records (Wikidata) | {off_note} |",
+        "",
+    ]
+
+
+def bar1_lines(r: Run) -> list[str]:
+    lines = [
+        "### Bar 1 on template briefs (checks MEASURED; briefs ILLUSTRATIVE)",
+        "",
+        "Template briefs are deterministic text written from the snapshot, not model output.",
+        "",
+        "| Variant | Briefs | Sentences | Verified | Stale | Failed | Unchecked |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for v, runs in _by_variant(r.template).items():
+        c = Counter(x.status for br in runs for x in br.results)
+        n = sum(c.values())
+        lines.append(
+            f"| {VARIANT_TITLES[v]} | {len(runs)} | {n} | "
+            + " | ".join(str(c.get(s, 0)) for s in STATUS_ORDER)
+            + " |"
+        )
+    lines += [
+        "",
+        "### Seller verbs on template briefs (MEASURED on ILLUSTRATIVE briefs)",
+        "",
+        "| Variant | " + " | ".join(verbs.VERBS) + " |",
+        "|---" * (len(verbs.VERBS) + 1) + "|",
+    ]
+    for v, runs in _by_variant(r.template).items():
+        c = verbs.counts([x for br in runs for x in br.results])
+        lines.append(
+            f"| {VARIANT_TITLES[v]} | " + " | ".join(str(c[k]) for k in verbs.VERBS) + " |"
+        )
+    lines.append("")
+    return lines
+
+
+def mutation_lines(r: Run) -> list[str]:
+    lines = [
+        "### Mutation test (MEASURED)",
+        "",
+        f"Ten defects per type planted in clean grounded template briefs (seed {SEED}). "
+        "Detected means the mutated sentence is not verified.",
+        "",
+        "| Defect | Planted | Detected | Recall | 95% CI (Wilson) |",
+        "|---|---|---|---|---|",
+    ]
+    for row in mutate.recall_table(r.planted):
+        if row["planted"] == 0:
+            lines.append(
+                f"| {row['defect']} | 0 | 0 | pending | pending: needs officer records "
+                "(WIKIDATA_USER_AGENT) |"
+            )
+            continue
+        lines.append(
+            f"| {row['defect']} | {row['planted']} | {row['detected']} | {f2(row['recall'])} | "
+            f"[{f2(row['ci_low'])}, {f2(row['ci_high'])}] |"
+        )
+    fp = r.false_positives
+    lines += [
+        "",
+        f"False positives on clean template briefs: {fp['flagged']} of {fp['clean_claims']} "
+        f"factual sentences flagged (rate {f2(fp['rate'])}, 95% CI [{f2(fp['ci'][0])}, "
+        f"{f2(fp['ci'][1])}]).",
+        "",
+    ]
+    return lines
+
+
+def bar2_lines(r: Run) -> list[str]:
+    lines = [
+        "### Bar 2, criterion 1: anchor density (MEASURED on ILLUSTRATIVE briefs)",
+        "",
+        f"Anchors per 100 words that match the company and none of its four lookalikes; the "
+        f"company's own name is masked. Bar: {ANCHOR_DENSITY_BAR:.1f} (ASSUMPTION, DRAFT v0.1).",
+        "",
+        "| Variant | Mean density | Briefs at or above the bar | Anchors | Lookalike collisions |",
+        "|---|---|---|---|---|",
+    ]
+    for v, runs in _by_variant(r.template).items():
+        dens = [br.anchors.density for br in runs]
+        lines.append(
+            f"| {VARIANT_TITLES[v]} | {f2(sum(dens) / len(dens) if dens else None)} | "
+            f"{sum(br.anchors.passed for br in runs)} of {len(runs)} | "
+            f"{sum(br.anchors.count for br in runs)} | "
+            f"{sum(len(br.anchors.collisions) for br in runs)} |"
+        )
+    lines += [
+        "",
+        "### Bar 2 criteria 2 to 6 on template briefs (known by construction, not hand-annotated)",
+        "",
+        "A template fills a next-step field only when its rule produced one, so these values "
+        "are known from the generator. They are not human labels and never enter judge "
+        "acceptance.",
+        "",
+        "| Variant | " + " | ".join(CRITERION_TITLES[c] for c in construction.CRITERIA) + " |",
+        "|---" * (len(construction.CRITERIA) + 1) + "|",
+    ]
+    for v, runs in _by_variant(r.template).items():
+        cells = [
+            f"{sum((br.bar2 or {}).get(c, 0) for br in runs)} of {len(runs)}"
+            for c in construction.CRITERIA
+        ]
+        lines.append(f"| {VARIANT_TITLES[v]} | " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        "### Quadrant: correct by actionable (MEASURED on ILLUSTRATIVE briefs)",
+        "",
+        f"Correct: at least {CORRECT_SHARE_BAR:.0%} of a brief's sentences verified or stale. "
+        f"Actionable: at least {ACTIONABLE_CRITERIA_BAR} of 6 criteria (criterion 1 by anchor "
+        "density; criteria 2 to 6 known by construction for template briefs). Thresholds are "
+        "DRAFT v0.1.",
+        "",
+        "| Variant | Correct and actionable | Correct, not actionable | Not correct, actionable "
+        "| Neither |",
+        "|---|---|---|---|---|",
+    ]
+    for v, runs in _by_variant(r.template).items():
+        q = Counter((br.correct, br.actionable) for br in runs)
+        lines.append(
+            f"| {VARIANT_TITLES[v]} | {q[(True, True)]} | {q[(True, False)]} | "
+            f"{q[(False, True)]} | {q[(False, False)]} |"
+        )
+    lines.append("")
+    return lines
+
+
+def _status_rows(runs_by_variant: dict[str, list[BriefRun]]) -> list[str]:
+    rows = []
+    for v, runs in runs_by_variant.items():
+        c = Counter(x.status for br in runs for x in br.results)
+        rows.append(
+            f"| {VARIANT_TITLES[v]} | {len(runs)} | {sum(c.values())} | "
+            + " | ".join(str(c.get(s, 0)) for s in STATUS_ORDER)
+            + " |"
+        )
+    return rows
+
+
+def llm_lines(r: Run) -> list[str]:
+    if not r.llm:
+        return [
+            "### LLM briefs",
+            "",
+            f"pending run: {len(r.llm_missing)} of 48 briefs have no cached output. Command: "
+            f"`make llm` (default model id `{DEFAULT_ANTHROPIC_MODEL}`, set TWOBARS_MODEL to "
+            "change it). The contamination probes, the LLM quadrant, and the Bar 1 checks on "
+            "model output are pending the same run.",
+            "",
+        ]
+    flagged = {p["entity_id"] for p in r.probes if p["flagged"]}
+    clean = [br for br in r.llm if br.brief.entity_id not in flagged]
+    head = "| Variant | Briefs | Sentences | Verified | Stale | Failed | Unchecked |"
+    lines = [
+        "### LLM briefs (MEASURED checks on cached model output)",
+        "",
+        head,
+        "|---|---|---|---|---|---|---|",
+        *_status_rows(_by_variant(r.llm)),
+        "",
+    ]
+    if not r.probes:
+        lines += ["Contamination probes: pending run (`make llm`).", ""]
+    else:
+        named = sum(p["named_correctly"] for p in r.probes)
+        lines += [
+            f"Contamination probes: {len(flagged)} of {len(r.probes)} companies flagged (the "
+            f"model listed dated events after the snapshot with no context); {named} of "
+            f"{len(r.probes)} masked fact sheets named correctly. Clean subset (unflagged "
+            "companies):",
+            "",
+            head,
+            "|---|---|---|---|---|---|---|",
+            *_status_rows(_by_variant(clean)),
+            "",
+        ]
+    scored = [br for br in r.llm if br.actionable is not None]
+    if not scored:
+        lines += [
+            "LLM quadrant: pending human labels (criteria 2 to 6 need labels or an ACCEPTED "
+            "judge per criterion).",
+            "",
+        ]
+        return lines
+    lines += [
+        "| Variant (LLM, scored briefs) | Correct and actionable | Correct, not actionable | "
+        "Not correct, actionable | Neither |",
+        "|---|---|---|---|---|",
+    ]
+    for v, runs in _by_variant(scored).items():
+        q = Counter((br.correct, br.actionable) for br in runs)
+        lines.append(
+            f"| {VARIANT_TITLES[v]} | {q[(True, True)]} | {q[(True, False)]} | "
+            f"{q[(False, True)]} | {q[(False, False)]} |"
+        )
+    lines.append("")
+    return lines
+
+
+def judge_lines(r: Run) -> list[str]:
+    lines = [
+        "### Judge acceptance (DRAFT v0.1 rule)",
+        "",
+        "| Criterion | Status | Kappa | 95% CI | Reason |",
+        "|---|---|---|---|---|",
+        "| Specific to this account | deterministic | n/a | n/a | anchor density, no judge |",
+    ]
+    for a in r.acceptance:
+        ci = (
+            f"[{f2(a.kappa_ci_low)}, {f2(a.kappa_ci_high)}]"
+            if a.kappa_ci_low is not None
+            else "n/a"
+        )
+        lines.append(f"| {a.name} | {a.status} | {f2(a.kappa)} | {ci} | {a.reason} |")
+    lines += [
+        "",
+        "### Human audit of natural briefs",
+        "",
+        "pending human labels: 30 LLM briefs are to be hand-audited and reported apart from the "
+        "planted defects.",
+        "",
+    ]
+    return lines
+
+
+def results_block(r: Run | None = None) -> str:
+    r = r or run()
+    lines = (
+        snapshot_lines(r)
+        + bar1_lines(r)
+        + mutation_lines(r)
+        + bar2_lines(r)
+        + llm_lines(r)
+        + judge_lines(r)
+    )
+    return "\n".join(lines)
+
+
+def cached_models(cache_dir: Path = LLM_CACHE) -> list[str]:
+    """Model ids and run dates recorded in the committed LLM cache (empty before a run)."""
+    seen = set()
+    for p in sorted(cache_dir.glob("*.jsonl")) if cache_dir.exists() else []:
+        for line in p.read_text("utf-8").splitlines():
+            if line.strip():
+                rec = json.loads(line)
+                seen.add(f"{rec['model']} (served {rec['served_model']}, run {rec['run_date']})")
+    return sorted(seen)
+
+
+def header(sha: str, now: dt.datetime, models: list[str] | None = None) -> str:
+    tools = ", ".join(f"{name} {version(name)}" for name in TOOLS)
+    model_line = (
+        "- model ids: " + "; ".join(models)
+        if models
+        else (f"- model ids: none used (LLM outputs pending; default `{DEFAULT_ANTHROPIC_MODEL}`)")
+    )
+    return "\n".join(
+        [
+            "# RESULTS",
+            "",
+            "Generated by `make results`. Do not edit by hand.",
+            "",
+            f"- git SHA (code the numbers were computed from): `{sha}`",
+            f"- seed: {SEED}",
+            f"- generated (UTC): {now.strftime('%Y-%m-%dT%H:%M:%SZ')}",
+            f"- command: `{COMMAND}`",
+            f"- tools: python {platform.python_version()}, {tools}",
+            model_line,
+            "",
+        ]
+    )
+
+
+def wrap(block: str) -> str:
+    return f"{START}\n{block}{END}"
+
+
+def extract(text: str) -> str | None:
+    m = re.search(re.escape(START) + r"\n(.*?)" + re.escape(END), text, flags=re.S)
+    return m.group(1) if m else None
+
+
+def write(repo: Path = REPO) -> Run:
+    r = run()
+    block = results_block(r)
+    now = dt.datetime.now(dt.UTC)
+    text = header(git_sha(), now, cached_models()) + "\n" + wrap(block) + "\n"
+    (repo / "RESULTS.md").write_text(text, "utf-8")
+    readme = repo / "README.md"
+    text = readme.read_text("utf-8")
+    if extract(text) is None:
+        raise SystemExit(f"README.md has no {START} ... {END} block")
+    new = re.sub(
+        re.escape(START) + r"\n.*?" + re.escape(END), lambda _: wrap(block), text, flags=re.S
+    )
+    readme.write_text(new, "utf-8")
+    acceptance.export(r.acceptance)
+    return r
+
+
+def main() -> int:
+    write()
+    print("wrote RESULTS.md, synced the README results block, wrote exports/accepted_judges.json")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
