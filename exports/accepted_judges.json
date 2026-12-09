@@ -1,0 +1,58 @@
+{
+  "criteria": [
+    {
+      "id": "c2_why_now",
+      "name": "Why-now tied to a dated event",
+      "status": "PENDING_LABELS",
+      "kappa": null,
+      "kappa_ci_low": null,
+      "kappa_ci_high": null,
+      "reason": "pending human labels"
+    },
+    {
+      "id": "c3_role",
+      "name": "Names a role or person to engage",
+      "status": "PENDING_LABELS",
+      "kappa": null,
+      "kappa_ci_low": null,
+      "kappa_ci_high": null,
+      "reason": "pending human labels"
+    },
+    {
+      "id": "c4_next_step",
+      "name": "Next step with an owner and a timeframe",
+      "status": "PENDING_LABELS",
+      "kappa": null,
+      "kappa_ci_low": null,
+      "kappa_ci_high": null,
+      "reason": "pending human labels"
+    },
+    {
+      "id": "c5_stake",
+      "name": "Sizes the stake from the account's own numbers",
+      "status": "PENDING_LABELS",
+      "kappa": null,
+      "kappa_ci_low": null,
+      "kappa_ci_high": null,
+      "reason": "pending human labels"
+    },
+    {
+      "id": "c6_would_change",
+      "name": "Says what would change the recommendation",
+      "status": "PENDING_LABELS",
+      "kappa": null,
+      "kappa_ci_low": null,
+      "kappa_ci_high": null,
+      "reason": "pending human labels"
+    },
+    {
+      "id": "bar1_entailment",
+      "name": "Bar 1 entailment: the cited source entails the sentence",
+      "status": "PENDING_LABELS",
+      "kappa": null,
+      "kappa_ci_low": null,
+      "kappa_ci_high": null,
+      "reason": "pending human labels"
+    }
+  ]
+}

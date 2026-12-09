@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>two-bars: correct, and worth acting on</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header>
+  <h1>two-bars</h1>
+  <p class="sub">An account-brief grader that separates technically correct from worth acting on.</p>
+  <div class="banner">
+    <span class="label">ILLUSTRATIVE</span>: the briefs on this page are deterministic templates
+    written from public SEC data, not model output.
+    <span class="label">MEASURED</span>: every check, verb, and count comes from
+    <code>make results</code> at commit <code>98cae7a4a64f6581e6b9fa8ed675d14c7f469c0c</code>.
+    <span class="label">DRAFT v0.1</span>: the rubric has one rater, and its labels are pending.
+    <span class="label">NOT A CLAIM</span> about any company's prospects.
+    LLM briefs: pending run (`make llm`); none is shown or summarized here.
+  </div>
+</header>
+<main>
+
+<h2>The decision this supports</h2>
+<p>Which sentences of an AI account brief can a seller say out loud, and is a judge good
+enough to check that at scale? Each sentence earns a receipt from the filing, becomes a
+discovery question, or gets cut.</p>
+<h2>Briefs by company</h2>
+<table>
+  <tr><th>Company</th><th>Sector</th><th>Shown brief</th><th>Verbs in the shown brief</th></tr>
+  
+  <tr>
+    <td><a href="brief/INTC.html">Intel (INTC)</a></td>
+    <td>semiconductors</td>
+    <td>Grounded plus specificity, sample 1 (template)</td>
+    <td>9 say it, 4 show the math, 3 ask it, 0 check first, 0 cut.</td>
+  </tr>
+  
+  <tr>
+    <td><a href="brief/AMD.html">Advanced Micro Devices (AMD)</a></td>
+    <td>semiconductors</td>
+    <td>Grounded plus specificity, sample 1 (template)</td>
+    <td>9 say it, 4 show the math, 3 ask it, 0 check first, 0 cut.</td>
+  </tr>
+  
+  <tr>
+    <td><a href="brief/MU.html">Micron Technology (MU)</a></td>
+    <td>semiconductors</td>
+    <td>Grounded plus specificity, sample 1 (template)</td>
+    <td>8 say it, 5 show the math, 3 ask it, 0 check first, 0 cut.</td>
+  </tr>
+  
+  <tr>
+    <td><a href="brief/ADI.html">Analog Devices (ADI)</a></td>
+    <td>semiconductors</td>
+    <td>Grounded plus specificity, sample 1 (template)</td>
+    <td>8 say it, 4 show the math, 3 ask it, 0 check first, 0 cut.</td>
+  </tr>
+  
+  <tr>
+    <td><a href="brief/HON.html">Honeywell International (HON)</a></td>
+    <td>industrial machinery</td>
+    <td>Grounded plus specificity, sample 1 (template)</td>
+    <td>9 say it, 4 show the math, 2 ask it, 0 check first, 0 cut.</td>
+  </tr>
+  
+  <tr>
+    <td><a href="brief/EMR.html">Emerson Electric (EMR)</a></td>
+    <td>industrial machinery</td>
+    <td>Grounded plus specificity, sample 1 (template)</td>
+    <td>7 say it, 4 show the math, 3 ask it, 0 check first, 0 cut.</td>
+  </tr>
+  
+  <tr>
+    <td><a href="brief/MMM.html">3M (MMM)</a></td>
+    <td>industrial machinery</td>
+    <td>Grounded plus specificity, sample 1 (template)</td>
+    <td>8 say it, 5 show the math, 3 ask it, 0 check first, 0 cut.</td>
+  </tr>
+  
+  <tr>
+    <td><a href="brief/CAT.html">Caterpillar (CAT)</a></td>
+    <td>industrial machinery</td>
+    <td>Grounded plus specificity, sample 1 (template)</td>
+    <td>9 say it, 4 show the math, 2 ask it, 0 check first, 0 cut.</td>
+  </tr>
+  
+</table>
+<h2>Results from the run</h2>
+<div class="tables-flow">
+<h3>Snapshot (MEASURED)</h3>
+<table>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>Snapshot instant (ASSUMPTION: end of the core data window)</td><td>2025-12-31T23:59:59+00:00</td></tr>
+<tr><td>Companies</td><td>8 (industrial_machinery: CAT, EMR, HON, MMM, semiconductors: ADI, AMD, INTC, MU)</td></tr>
+<tr><td>Lookalikes (4 per company)</td><td>32: exact SIC 24, 3-digit 3, 2-digit 5</td></tr>
+<tr><td>XBRL facts known at the snapshot, newest per period (8 companies)</td><td>637</td></tr>
+<tr><td>8-K item rows in the 12 months before the snapshot (8 companies)</td><td>282</td></tr>
+<tr><td>10-K and 10-Q spans (Items 1, 1A, 7; 10-Q MD&amp;A)</td><td>0 (pending: www.sec.gov needs SEC_USER_AGENT with a contact; see docs)</td></tr>
+<tr><td>CEO records (Wikidata)</td><td>0 (pending: Wikidata needs WIKIDATA_USER_AGENT with a contact; see docs)</td></tr>
+</table>
+<h3>Bar 1 on template briefs (checks MEASURED; briefs ILLUSTRATIVE)</h3>
+<p>Template briefs are deterministic text written from the snapshot, not model output.</p>
+<table>
+<tr><th>Variant</th><th>Briefs</th><th>Sentences</th><th>Verified</th><th>Stale</th><th>Failed</th><th>Unchecked</th></tr>
+<tr><td>Name only</td><td>16</td><td>175</td><td>0</td><td>0</td><td>175</td><td>0</td></tr>
+<tr><td>Grounded</td><td>16</td><td>173</td><td>173</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Grounded plus specificity</td><td>16</td><td>245</td><td>245</td><td>0</td><td>0</td><td>0</td></tr>
+</table>
+<h3>Seller verbs on template briefs (MEASURED on ILLUSTRATIVE briefs)</h3>
+<table>
+<tr><th>Variant</th><th>Say it</th><th>Show the math</th><th>Ask it</th><th>Check first</th><th>Cut</th></tr>
+<tr><td>Name only</td><td>0</td><td>0</td><td>0</td><td>0</td><td>175</td></tr>
+<tr><td>Grounded</td><td>94</td><td>47</td><td>32</td><td>0</td><td>0</td></tr>
+<tr><td>Grounded plus specificity</td><td>132</td><td>69</td><td>44</td><td>0</td><td>0</td></tr>
+</table>
+<h3>Mutation test (MEASURED)</h3>
+<p>Ten defects per type planted in clean grounded template briefs (seed 20251231). Detected means the mutated sentence is not verified.</p>
+<table>
+<tr><th>Defect</th><th>Planted</th><th>Detected</th><th>Recall</th><th>95% CI (Wilson)</th></tr>
+<tr><td>stale_prior_year</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+<tr><td>wrong_fiscal_period</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+<tr><td>departed_executive</td><td>0</td><td>0</td><td>pending</td><td>pending: needs officer records (WIKIDATA_USER_AGENT)</td></tr>
+<tr><td>reversed_trend</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+<tr><td>uncited_claim</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+<tr><td>invented_event</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+</table>
+<p>False positives on clean template briefs: 0 of 342 factual sentences flagged (rate 0.00, 95% CI [0.00, 0.01]).</p>
+<h3>Bar 2, criterion 1: anchor density (MEASURED on ILLUSTRATIVE briefs)</h3>
+<p>Anchors per 100 words that match the company and none of its four lookalikes; the company&#x27;s own name is masked. Bar: 2.0 (ASSUMPTION, DRAFT v0.1).</p>
+<table>
+<tr><th>Variant</th><th>Mean density</th><th>Briefs at or above the bar</th><th>Anchors</th><th>Lookalike collisions</th></tr>
+<tr><td>Name only</td><td>0.00</td><td>0 of 16</td><td>0</td><td>0</td></tr>
+<tr><td>Grounded</td><td>4.60</td><td>16 of 16</td><td>120</td><td>84</td></tr>
+<tr><td>Grounded plus specificity</td><td>3.84</td><td>16 of 16</td><td>195</td><td>150</td></tr>
+</table>
+<h3>Bar 2 criteria 2 to 6 on template briefs (known by construction, not hand-annotated)</h3>
+<p>A template fills a next-step field only when its rule produced one, so these values are known from the generator. They are not human labels and never enter judge acceptance.</p>
+<table>
+<tr><th>Variant</th><th>2. Why-now tied to a dated event</th><th>3. Names a role or person to engage</th><th>4. Next step with an owner and a timeframe</th><th>5. Sizes the stake from the account&#x27;s own numbers</th><th>6. Says what would change the recommendation</th></tr>
+<tr><td>Name only</td><td>0 of 16</td><td>0 of 16</td><td>0 of 16</td><td>0 of 16</td><td>0 of 16</td></tr>
+<tr><td>Grounded</td><td>0 of 16</td><td>0 of 16</td><td>0 of 16</td><td>0 of 16</td><td>0 of 16</td></tr>
+<tr><td>Grounded plus specificity</td><td>16 of 16</td><td>16 of 16</td><td>16 of 16</td><td>16 of 16</td><td>16 of 16</td></tr>
+</table>
+<h3>Quadrant: correct by actionable (MEASURED on ILLUSTRATIVE briefs)</h3>
+<p>Correct: at least 90% of a brief&#x27;s sentences verified or stale. Actionable: at least 5 of 6 criteria (criterion 1 by anchor density; criteria 2 to 6 known by construction for template briefs). Thresholds are DRAFT v0.1.</p>
+<table>
+<tr><th>Variant</th><th>Correct and actionable</th><th>Correct, not actionable</th><th>Not correct, actionable</th><th>Neither</th></tr>
+<tr><td>Name only</td><td>0</td><td>0</td><td>0</td><td>16</td></tr>
+<tr><td>Grounded</td><td>0</td><td>16</td><td>0</td><td>0</td></tr>
+<tr><td>Grounded plus specificity</td><td>16</td><td>0</td><td>0</td><td>0</td></tr>
+</table>
+<h3>LLM briefs</h3>
+<p>pending run: 48 of 48 briefs have no cached output. Command: <code>make llm</code> (default model id <code>claude-opus-5-5</code>, set TWOBARS_MODEL to change it). The contamination probes, the LLM quadrant, and the Bar 1 checks on model output are pending the same run.</p>
+<h3>Judge acceptance (DRAFT v0.1 rule)</h3>
+<table>
+<tr><th>Criterion</th><th>Status</th><th>Kappa</th><th>95% CI</th><th>Reason</th></tr>
+<tr><td>Specific to this account</td><td>deterministic</td><td>n/a</td><td>n/a</td><td>anchor density, no judge</td></tr>
+<tr><td>Why-now tied to a dated event</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
+<tr><td>Names a role or person to engage</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
+<tr><td>Next step with an owner and a timeframe</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
+<tr><td>Sizes the stake from the account&#x27;s own numbers</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
+<tr><td>Says what would change the recommendation</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
+<tr><td>Bar 1 entailment: the cited source entails the sentence</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
+</table>
+<h3>Human audit of natural briefs</h3>
+<p>pending human labels: 30 LLM briefs are to be hand-audited and reported apart from the planted defects.</p>
+</div>
+
+</main>
+<footer>
+  <p class="counts">All briefs in this run: 226 say it, 116 show the math, 76 ask it, 0 check first, 175 cut.</p>
+  <p>Data: SEC EDGAR (XBRL company facts, submissions, filing index). Not affiliated with or
+  endorsed by the SEC. Snapshot as of December 31, 2025. Code MIT.</p>
+</footer>
+
+</body>
+</html>
