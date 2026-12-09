@@ -55,12 +55,18 @@ people who sell should correct. DRAFT v0.1 marks rubric thresholds.
    by Item headings: a line starting with "Item <n><letter>" (optionally after "Part I,")
    opens a section, the next such line closes it, and the occurrence that opens the longest
    section wins (a table of contents repeats every heading). Up to 12 sentences of 8 to 40
-   words that carry numbers or names are kept per section. Pending without
-   `SEC_USER_AGENT` (see `docs/VERIFICATION.md`).
+   words that carry numbers or names are kept per section, as the filing prints them. The
+   committed spans were fetched on 2026-12-09 with a contact User-Agent the operator
+   supplied for the run (not stored). Sections are found only by "Item" headings, so a
+   filing that heads its sections another way gets no prose spans; `docs/VERIFICATION.md`
+   lists the three committed documents this affects.
 6. **Two snapshot modes.** `make snapshot` (pinned) keeps the committed targets, lookalikes,
-   and peer data and fetches only what is pending (filing documents, CEO records).
-   `make snapshot REBUILD=1` also re-derives targets and lookalikes; the frames screen is
-   not as-of, so a rebuild on a later day can choose different lookalikes.
+   peer data, and CEO records (it asks Wikidata only when none are committed) and reads the
+   16 filing documents again, from `cache/sec/` when cached. It needs `SEC_USER_AGENT` on
+   every run: without it no request is sent and every document is written as pending with
+   no spans. `make snapshot REBUILD=1` also re-derives targets and lookalikes and reads CEO
+   records again; the frames screen is not as-of, so a rebuild on a later day can choose
+   different lookalikes.
 
 ## Sentence forms the checks parse
 
@@ -154,8 +160,10 @@ has a Wilson 95% interval over distinct trials.
 
 The false-positive rate is the share of distinct factual sentences (figure, date, person,
 event; one per company, normalized sentence, and declared type, flagged if any copy is
-flagged) in the clean briefs that are not verified. The departed-executive type needs CEO
-records with an end date before the snapshot.
+flagged) in the clean briefs that are not verified. The departed-executive type needs a CEO
+statement that ended on or before the snapshot. Each company gives one distinct sentence (its
+latest such statement), so the type has at most one trial per target; with no CEO records it
+has none, and its row reads pending.
 
 ## Anchor density
 

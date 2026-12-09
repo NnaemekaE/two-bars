@@ -33,17 +33,21 @@ All code in this repository is under the MIT License (`LICENSE`).
   (https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data). This
   project declares `two-bars/0.1 (open-source research prototype)` by default (no personal
   contact), or `SEC_USER_AGENT` when the operator sets one, stays at or below 2 requests per
-  second, caches every raw response under the gitignored `cache/sec/`, and never crawls.
+  second, caches every raw response under the gitignored `cache/sec/`, and never crawls. The
+  operator's User-Agent is read from the environment for the run and is not written to the
+  committed data, the manifest, or the cache.
 - **What is committed.** Derived values only: dates, accession numbers, form types, item
   codes, XBRL numeric values, SIC codes, revenue screen values, and links to sec.gov. Filing
-  text, when fetched, is committed only as sentences of at most 40 words with accession,
-  section, known_at, retrieved_at, and a link (`data/public/spans.parquet`; empty in this
-  version, see `docs/VERIFICATION.md`).
+  text is committed only as sentences of at most 40 words, quoted as the filing prints them,
+  with accession, section, known_at, retrieved_at, and a link
+  (`data/public/spans.parquet`: 291 spans from the latest 10-K and 10-Q of the eight
+  companies, retrieved 2026-12-09 with an operator-supplied contact User-Agent; see
+  `docs/VERIFICATION.md`).
 - **Core data.** `data/core/` is backcast's public data at tag `asofkit-v0.1.0`, itself
   derived from the endpoints above; `data/core/PROVENANCE.json` records the tag commit and
   file hashes.
 - **Attribution.** Source: U.S. Securities and Exchange Commission, EDGAR,
-  https://www.sec.gov/edgar. Retrieved December 2026.
+  https://www.sec.gov/edgar. Retrieved December 2026 (filing documents on 2026-12-09).
 
 ## Wikidata
 
@@ -53,8 +57,11 @@ All code in this repository is under the MIT License (`LICENSE`).
   (https://www.wikidata.org/wiki/Wikidata:Licensing).
 - **Access.** Wikimedia's robot policy (https://w.wiki/4wJS) requires a User-Agent with
   contact information. Requests are sent only when the operator sets `WIKIDATA_USER_AGENT`.
-- **What is committed.** In this version, nothing: `data/public/officers.parquet` is empty
-  because no declared User-Agent was set at build time.
+  The operator's value is read from the environment for the run and is not stored.
+- **What is committed.** 68 CEO statements (person, start, end, and their precision, each
+  linked to its Wikidata item) in `data/public/officers.parquet`, and the 30 company items
+  matched by CIK in `data/public/company_qids.csv`, retrieved 2026-12-09. Wikidata statements
+  carry no publication time, so these records are not as-of safe.
 
 ## Not used
 

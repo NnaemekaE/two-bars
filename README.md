@@ -30,7 +30,8 @@ lacks. The specific brief, written to fill every field, is one click away.
   company reported it in its SEC financial data, or the title of the 8-K event it filed)
   with the matched value highlighted, every check that ran, the arithmetic for derived
   figures, a link to the XBRL data on data.sec.gov, and a link to
-  the filing on sec.gov. Until 10-K and 10-Q passages are fetched, the panel says so.
+  the filing on sec.gov. Template briefs cite XBRL facts and 8-K items, so that is what their
+  panels show; a sentence that quotes a 10-K or 10-Q passage shows the passage instead.
 - Under the brief: the recommended next step field by field (engage, owner, timeframe, why
   now, stake, what would change it) and one line per bar: correct or not, and how many of
   the six actionable criteria it meets.
@@ -181,12 +182,18 @@ pending human labels: 30 LLM briefs are to be hand-audited and reported apart fr
   and reported apart (pending human labels).
 - One rater. Before claiming human agreement, two or more sales leaders should label 40
   briefs each.
-- Filing text (10-K Items 1, 1A, 7 and 10-Q MD&A) is pending: it is fetched only with a
-  User-Agent that names a person and a contact (see "Filing quotes are pending" below).
-  Until then the span checks and span-based anchors are pending. CEO records from Wikidata
-  need `WIKIDATA_USER_AGENT` the same way; the departed-executive mutation is pending until
-  then. See `docs/VERIFICATION.md`.
-- Wikidata statements carry no publication time, so person checks are not as-of safe.
+- Filing text comes from section headings, and not every filing heads its sections
+  "Item N". Emerson's latest 10-Q has no Part I Item 2 heading, so it has no spans, and
+  `data/public/documents.csv` says so. Honeywell's 10-K has Item headings only in its table of
+  contents, so it has no spans either. Intel's 10-K lists its Items in a cross-reference
+  index, so its two 10-K spans are index rows, not prose. See `docs/VERIFICATION.md`.
+- Template briefs cite XBRL facts and 8-K items, never a 10-K or 10-Q passage, so the
+  results above do not exercise the filing spans. The spans back the quote check, add
+  anchors, and go into the LLM fact sheet.
+- Wikidata statements carry no publication time, so person checks are not as-of safe. The
+  records are as Wikidata had them on 2026-12-09: Emerson has no CEO statement, Intel's
+  only statement without an end date also has no start date, and Caterpillar has two with no
+  end date.
 
 ## Method
 
@@ -242,24 +249,30 @@ tests skip there: the vendored asofkit is compared with its backcast tag only wh
 backcast checkout sits next to this one, and the judgeaudit cross-check needs its binary
 (`make judgeaudit-crosscheck` fails instead of skipping when the binary is missing).
 
-### Filing quotes are pending
+### Filing quotes and CEO records
 
-The page quotes no 10-K or 10-Q text yet. www.sec.gov sends filing documents only to a
-program whose User-Agent names a person and a contact, and this repository ships no one's
-contact. Until someone runs the command below, receipts show the XBRL fact or the 8-K item,
-and checks that need filing text say "pending". To fetch the latest 10-K and 10-Q of the
-eight companies and refresh every number, use your own name and contact:
+The committed snapshot holds the latest 10-K and 10-Q of the eight companies known at the
+snapshot, fetched from www.sec.gov on 2026-12-09, and Wikidata CEO records fetched the same
+day: 291 spans of at most 40 words from 14 of the 16 documents, and 68 CEO statements for 19
+companies (7 of the 8 targets). www.sec.gov sends filing documents only to a program whose
+User-Agent names a person and a contact, and Wikimedia asks the same. The operator supplied
+that User-Agent in the environment for the run. It is not written to the committed data, the
+manifest, or the response cache, and this repository ships no one's contact. To refresh, use
+your own name and contact:
 
 ```
 SEC_USER_AGENT='Your Name you@example.org' make snapshot && make results
 ```
 
-`make snapshot` keeps the committed companies, lookalikes, and peer data and fetches only
-the 16 filing documents (at most 2 requests per second, cached under `cache/sec/`). It keeps
-short spans of at most 40 words, never full text. `make results` then rebuilds the results,
-this README's block, and the site. Without `SEC_USER_AGENT` no request is sent, and the
-snapshot says why. `tests/test_snapshot_documents.py` runs this path end to end against
-recorded SYNTHETIC documents. CEO records work the same way with `WIKIDATA_USER_AGENT`.
+`make snapshot` keeps the committed companies, lookalikes, peer data, and CEO records, and
+reads the 16 filing documents again (at most 2 requests per second, cached under
+`cache/sec/`). It keeps short spans of at most 40 words, never full text. `make results` then
+rebuilds the results, this README's block, and the site. Set `SEC_USER_AGENT` on every run:
+without it no request is sent, `documents.csv` marks every document pending, `spans.parquet`
+is written empty, and the results and pages say "pending" again.
+`tests/test_snapshot_documents.py` runs both paths end to end against recorded SYNTHETIC
+documents. CEO records are fetched only when none are committed (or with `REBUILD=1`), with
+`WIKIDATA_USER_AGENT` set the same way.
 
 ### Rebuild the data from scratch (network)
 
