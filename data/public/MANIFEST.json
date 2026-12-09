@@ -1,0 +1,72 @@
+{
+  "built_utc": "2026-12-08T23:08:52Z",
+  "documents_note": [
+    "pending: SEC_USER_AGENT is not set. www.sec.gov refuses a User-Agent without a contact (HTTP 403); set SEC_USER_AGENT to your own name and contact and run `make snapshot`."
+  ],
+  "documents_status": [
+    "pending"
+  ],
+  "event_window": [
+    "2024-12-31T23:59:59+00:00",
+    "2025-12-31T23:59:59+00:00"
+  ],
+  "files": {
+    "company_qids.csv": {
+      "rows": 0,
+      "sha256": "fc9c490f04403102bbfe994a6524d84950cc3856d2f979162b56aae4b4f8b2aa"
+    },
+    "documents.csv": {
+      "rows": 16,
+      "sha256": "3338e08c45418909daee82ddca450a9e1ac282a13f492df11a6df8a6bbfb88e1"
+    },
+    "lookalike_walk.csv": {
+      "rows": 2193,
+      "sha256": "c97cafa5cae332eb038a4622354d97cef2c1776fdb7b2bf2d7ffade67bd6f11d"
+    },
+    "lookalikes.csv": {
+      "rows": 32,
+      "sha256": "a2a25314eb048e7a0e77e777f6e3f511beda4adde4e6985f40d6ab1f0b843419"
+    },
+    "officers.parquet": {
+      "rows": 0,
+      "sha256": "014f1d6a10dbbd1165a23290ae29e17d6374861843b89f0ebfe33678d8b87a48"
+    },
+    "peer_entities.parquet": {
+      "rows": 21,
+      "sha256": "08412efec0a3183992ca481df596633e7c0034478214e1407eb006329cc4e438"
+    },
+    "peer_events.parquet": {
+      "rows": 497,
+      "sha256": "766138946e86536f3b38c16cc1f8d9789e1062cccc0837895f53abc86dfed6c3"
+    },
+    "peer_facts.parquet": {
+      "rows": 4423,
+      "sha256": "a493e4dd28e7cabf44ed09901d9fafc116498fd966756c08df564bbff9c01296"
+    },
+    "spans.parquet": {
+      "rows": 0,
+      "sha256": "89ca1ea5d87dd97bea7d5a97f9b9215b78f37068ed2797994687d32a6dad78e1"
+    },
+    "targets.csv": {
+      "rows": 8,
+      "sha256": "de2eab321116eb9a0d61d6d06473618b89a817675940ed3d6f97671f5b8f3de0"
+    }
+  },
+  "generated_by": "make snapshot (python -m twobars.snapshot.build)",
+  "officers_note": "pending: WIKIDATA_USER_AGENT is not set. Wikimedia's robot policy refuses a User-Agent without contact information (HTTP 403); set WIKIDATA_USER_AGENT to 'two-bars/0.1 (<your contact>)' and run `make snapshot`.",
+  "officers_status": "pending",
+  "sec_requests_this_run": 3,
+  "snapshot_at": "2025-12-31T23:59:59+00:00",
+  "sources": {
+    "companyfacts": "https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json",
+    "documents": "https://www.sec.gov/Archives/edgar/data/<cik>/<accession>/<document>",
+    "frames": [
+      "https://data.sec.gov/api/xbrl/frames/us-gaap/Revenues/USD/CY2024.json",
+      "https://data.sec.gov/api/xbrl/frames/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax/USD/CY2024.json"
+    ],
+    "submissions": "https://data.sec.gov/submissions/CIK##########.json",
+    "wikidata": "https://query.wikidata.org/sparql"
+  },
+  "submissions_fetched_for_sic": 562,
+  "wikidata_retrieved_at": null
+}
