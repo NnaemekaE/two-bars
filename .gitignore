@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+*.egg-info/
+build/
+dist/
+
+# Raw SEC and Wikidata responses are never committed (cache/sec, cache/wikidata, cache/docs).
+# cache/llm is NOT ignored: cached model responses are committed so reports regenerate without keys.
+cache/*
+!cache/llm/
+
+# A user's own CRM or filing files stay local.
+local/
+
+.DS_Store
