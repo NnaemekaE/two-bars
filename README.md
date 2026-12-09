@@ -1,0 +1,167 @@
+# two-bars
+
+## The decision this supports
+
+Which sentences of an AI account brief can a seller say out loud, and is a judge good enough
+to check that at scale?
+
+two-bars grades an account brief against two bars. Bar 1, correct: each sentence earns a
+receipt from the filing, becomes a discovery question for the customer, or gets cut. Bar 2,
+actionable: six binary criteria, and an LLM judge may score a criterion only where it agrees
+with human labels. The project explores problems in GTM decision systems.
+
+## The 2-minute artifact
+
+Open `site/brief/INTC.html` (or any page under `site/brief/`) from disk in a browser. No
+server and no network are needed.
+
+- One brief for one company, 10 to 16 sentences, each with a colored verb chip:
+  **Say it** (verified and fresh), **Show the math** (derived from verified figures),
+  **Ask it** (an inference rewritten as a question for the customer), **Check first**
+  (correct but stale, or no rule covers it), **Cut** (fails verification; listed under
+  "what we could not stand behind").
+- Click a chip: the panel shows the passage behind the sentence (an XBRL fact card or an
+  8-K item caption) with the matched value highlighted, every check that ran, the
+  arithmetic for derived figures, and a link to the filing on sec.gov.
+- Under the brief: the recommended next step field by field (engage, owner, timeframe, why
+  now, stake, what would change it) and one line per bar: correct or not, and how many of
+  the six actionable criteria it meets.
+- A footer counts the verbs. Beside the brief: the mutation table, anchor density, the
+  correct-by-actionable quadrant, and the judge acceptance table.
+- `site/index.html` lists all eight companies.
+
+The briefs on the page are deterministic templates (ILLUSTRATIVE), written from public SEC
+data so every check and page runs today. The LLM briefs are pending a run (`make llm`).
+
+## What this is, and is not
+
+- ILLUSTRATIVE: every brief here is the author's own generation. Template briefs are
+  labeled "deterministic template, not a model". No text in this repository is presented as
+  model output; LLM outputs exist only after `make llm` and are cached under `cache/llm/`.
+- DRAFT v0.1: the rubric (`RUBRIC_v0.1.md`) has one rater, disclosed. Labels are PENDING
+  HUMAN LABELS.
+- NOT A CLAIM: nothing here is a statement about any company's prospects. Inference
+  sentences are template wording, shown to test the checks.
+- MEASURED: the checks, the mutation test, anchor density, the quadrant on template briefs,
+  and the verb counts below come from `make results`. Numbers appear only between the
+  results markers.
+- Known by construction, not hand-annotated: Bar 2 criteria 2 to 6 for template briefs are
+  read off the fields the template filled in. They are never used as human labels.
+
+## Results
+
+<!-- results:start -->
+<!-- results:end -->
+
+## Limits
+
+- Public companies only, and 10-K data is the easy case. Private companies are a stretch
+  goal.
+- The template briefs were written from the same facts the checks read, so their clean
+  false-positive rate tests the checker's parsing and tolerances, not a model. The LLM
+  numbers are pending a run.
+- The template quadrant follows from the template design: the specific template fills every
+  next-step field and the others fill none. It shows the two bars working end to end. It is
+  not evidence about any model.
+- The contamination probes (does the model know events after the snapshot; can it name a
+  masked company) are pending the same run.
+- Planted defects are easier than natural ones. 30 natural LLM briefs are to be hand-audited
+  and reported apart (pending human labels).
+- One rater. Before claiming human agreement, two or more sales leaders should label 40
+  briefs each.
+- Filing text (10-K Items 1, 1A, 7 and 10-Q MD&A) is fetched only with a declared
+  User-Agent that carries a contact (`SEC_USER_AGENT`). Without it the span checks and
+  span-based anchors are pending. CEO records from Wikidata need `WIKIDATA_USER_AGENT` the
+  same way; the departed-executive mutation is pending until then. See
+  `docs/VERIFICATION.md`.
+- Wikidata statements carry no publication time, so person checks are not as-of safe.
+
+## Method
+
+`docs/METHOD.md` lists every rule, sentence form, threshold, and ASSUMPTION. In short:
+
+1. **Snapshot** (`twobars/snapshot/`): 8 companies in two sectors chosen by a written rule
+   from the 30-company core universe; XBRL facts and the 8-K index as of
+   2025-12-31T23:59:59Z through asofkit's bitemporal store (nothing known later can reach a
+   brief; a canary test proves it); four lookalikes per company matched on SIC code and
+   revenue band; filing spans located by Item headings (regex first, Beautiful Soup).
+2. **Briefs** (`twobars/generate/`): structured claims (text; type figure, date, person,
+   event, or inference; cited accession, section, span) plus one next step with a field per
+   actionable criterion. Three deterministic templates mirror the three LLM variants (name
+   only; grounded; grounded plus a specificity instruction), two samples each. Grounded
+   prompts mask the company's name; two contamination probes run with the LLM briefs.
+3. **Bar 1** (`twobars/bar1/`): checks re-parse each sentence. Quote present after
+   normalization; figures recomputed from XBRL (value, unit, fiscal period, display-rounding
+   tolerance); freshness against an SLA per claim type; events and absence claims against
+   the 8-K index as of the snapshot; citations must be filings public at the snapshot that
+   report the fact. One judge check (entailment) is pending a run and labels.
+4. **Mutation test**: six defect types, ten planted each; recall per type and the
+   false-positive rate on clean briefs.
+5. **Verbs** (`twobars/verbs.py`): Say it, Show the math, Ask it, Check first, Cut. The
+   "Ask it" rewrite drops the hedge and turns the conclusion into a question, keeping the
+   verified premise as the lead-in. Phone budget: three "Say it" lines lead; at most three
+   questions.
+6. **Bar 2** (`twobars/bar2/`): criterion 1 by anchor density against the lookalikes;
+   criteria 2 to 6 by LLM judges with position swap and length control, accepted per
+   criterion only if the kappa interval's lower bound clears 0.60 and leniency and
+   verbosity pass. Statistics are a Python port of judgeaudit's kappa and bootstrap
+   (attribution in `twobars/bar2/stats.py`); it matches the judgeaudit binary bit for bit
+   on a SYNTHETIC fixture, and an optional test reruns the binary. For template briefs,
+   criteria 2 to 6 are known by construction (`twobars/bar2/construction.py`).
+7. **Quadrant**: correct (at least 90% of sentences verified or stale) by actionable (at
+   least 5 of 6 criteria), per variant.
+
+## Reproduce
+
+Requires uv 0.5 or later; Python 3.12 is installed by uv.
+
+```
+make sync          # locked environment
+make ci            # lint, format check, tests (offline, committed data)
+make results       # RESULTS.md, this README's results block, exports/accepted_judges.json
+make site          # site/index.html and site/brief/<TICKER>.html
+```
+
+Rebuild the data (network, polite, cached):
+
+```
+make import-core   # backcast's public data at tag asofkit-v0.1.0 (git archive of the tag)
+make snapshot      # lookalikes, peer facts; filing spans and CEO records need declared UAs
+make briefs        # deterministic template briefs
+```
+
+Model run (costs money; never run in CI):
+
+```
+ant auth login     # or set ANTHROPIC_API_KEY
+make llm           # model from TWOBARS_MODEL (default claude-opus-5-5), TWOBARS_EFFORT
+                   # (default medium); TWOBARS_FALLBACKS=default opts in to server-side
+                   # fallbacks; TWOBARS_PROVIDER=openai_compatible for another server
+```
+
+## Data and licenses
+
+SEC EDGAR data (XBRL company facts, submissions, frames, filing index) is public; SEC
+attribution and terms are in `DATA_LICENSES.md`. Wikidata is CC0. The repository commits
+derived values, dates, accession numbers, and links, never full filing text; spans are at
+most 40 words. Shared core: `vendor/asofkit` (MIT), vendored unmodified from backcast.
+Code: MIT (`LICENSE`).
+
+## Layout
+
+```
+twobars/snapshot/   build.py sections.py lookalikes.py officers.py load.py xbrl.py events.py
+twobars/generate/   schema.py templates.py variants.py
+twobars/bar1/       parse.py numeric.py freshness.py absence.py quote.py person.py
+                    citation.py check.py entailment.py mutate.py
+twobars/bar2/       anchors.py construction.py judges.py stats.py acceptance.py
+twobars/llm/        client.py (Anthropic and OpenAI-compatible providers, JSONL cache)
+twobars/verbs.py    twobars/results.py    twobars/report/site.py
+labels/             briefs_48.csv claims_50.csv (PENDING HUMAN LABELS)
+data/core/          backcast public data at the asofkit tag (with PROVENANCE.json)
+data/public/        two-bars derived data (targets, lookalikes, peer facts, spans)
+data/briefs/        template_briefs_ILLUSTRATIVE.jsonl
+exports/            accepted_judges.json
+site/               static pages
+tests/              offline tests; fixtures/ holds the SYNTHETIC judgeaudit ratings
+```

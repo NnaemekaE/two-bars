@@ -1,0 +1,182 @@
+# Method
+
+Every rule the numbers depend on, with its code location. ASSUMPTION marks a choice that
+people who sell should correct. DRAFT v0.1 marks rubric thresholds.
+
+## Assumptions and thresholds
+
+| Item | Value | Where | Label |
+|---|---|---|---|
+| Snapshot instant | 2025-12-31T23:59:59Z, the end of the core data window | `twobars/config.py` | ASSUMPTION |
+| Event window | the 365 days before the snapshot | `config.EVENT_WINDOW_DAYS` | ASSUMPTION |
+| Target companies | 8: two sectors by the rule below | `twobars/snapshot/universe.py` | rule |
+| Lookalikes | 4 per company, revenue within 3x, SIC exact then 3-digit then 2-digit | `twobars/snapshot/lookalikes.py` | ASSUMPTION |
+| Fiscal year label | the calendar year in which the fiscal year ends | `twobars/periods.py` | ASSUMPTION |
+| Display tolerance | half a unit of the last digit shown ($10.4 billion covers 10.35 to 10.45 billion) | `twobars/snapshot/xbrl.py`, `bar1/parse.py` | rule |
+| Freshness SLA, annual | newest fiscal year known, ended at most 455 days before | `bar1/freshness.py` | ASSUMPTION |
+| Freshness SLA, quarter and balance | newest known, ended at most 135 days before | `bar1/freshness.py` | ASSUMPTION |
+| Freshness SLA, 8-K event | filed within 365 days | `bar1/freshness.py` | ASSUMPTION |
+| Correct brief | at least 90% of sentences verified or stale | `config.CORRECT_SHARE_BAR` | DRAFT v0.1 |
+| Anchor density bar | 2.0 anchors per 100 words | `config.ANCHOR_DENSITY_BAR` | DRAFT v0.1 |
+| Own name masked for anchors | yes | `bar2/anchors.py` | ASSUMPTION |
+| Actionable brief | at least 5 of 6 criteria | `config.ACTIONABLE_CRITERIA_BAR` | DRAFT v0.1 |
+| Judge acceptance | kappa 95% CI lower bound at least 0.60, leniency and verbosity PASS, at least 20 items | `bar2/acceptance.py` | DRAFT v0.1 |
+| Bootstrap | 2000 resamples, seed 1, 95% percentile interval (judgeaudit defaults) | `config.py`, `bar2/acceptance.py` | rule |
+| Phone budget | 3 "Say it" lines lead; at most 3 "Ask it" questions shown | `config.py`, `verbs.py` | ASSUMPTION |
+| Seed for sampling and mutations | 20251231 | `config.SEED` | rule |
+
+## Snapshot
+
+1. **Core data.** `make import-core` copies backcast's public data at tag
+   `asofkit-v0.1.0` with `git archive` of the tag (never the working tree) and checks each
+   file's sha256 against the producer's manifest. `data/core/PROVENANCE.json` records the
+   producer, tag, tag commit, hashes, and import time.
+2. **Targets.** A sector qualifies when every member has an annual value known at the
+   snapshot for at least five of the six XBRL attributes and it has at least four members.
+   Qualifying sectors are ranked by 8-K filings in the window; the top two are taken, and in
+   each the four members with the most 8-K filings (ties by ticker). Five, not six: several
+   pharmaceutical and industrial filers do not tag operating income, and one beverage filer
+   does not tag R&D; requiring all six leaves one sector.
+3. **As-of reads.** Every row a template or check sees passes
+   `AsOfStore.asof(entity, SNAPSHOT_AT)`. A fact restated after the snapshot keeps its
+   value as known at the snapshot; a filing made after it does not exist.
+   `tests/test_canary.py` plants future rows and proves none reaches a brief.
+4. **Lookalikes.** Candidates come from the SEC frames API (calendar 2024 revenue, two
+   us-gaap revenue concepts, the larger per filer), walked by closeness of revenue. Each
+   candidate's SIC comes from its submissions JSON. A candidate counts only if its own
+   latest annual revenue known at the snapshot (companyfacts) is inside the band too.
+   `data/public/lookalike_walk.csv` lists every candidate screened and why it was skipped.
+5. **Filing spans.** For the latest 10-K and 10-Q known at the snapshot, sections are found
+   by Item headings: a line starting with "Item <n><letter>" (optionally after "Part I,")
+   opens a section, the next such line closes it, and the occurrence that opens the longest
+   section wins (a table of contents repeats every heading). Up to 12 sentences of 8 to 40
+   words that carry numbers or names are kept per section. Pending without
+   `SEC_USER_AGENT` (see `docs/VERIFICATION.md`).
+
+## Sentence forms the checks parse
+
+Checks read the sentence, not generator fields. Forms (case-insensitive where it makes
+sense). Example numbers are placeholders, not results:
+
+| Kind | Example | Check |
+|---|---|---|
+| amount | "Revenue was $2.6 billion in the third quarter of fiscal 2025." | value vs XBRL fact for that attribute and period; unit USD |
+| amount, loss | "The company reported an operating loss of $1.2 billion for fiscal 2024." | sign from "loss" |
+| amount, balance | "Cash and cash equivalents were $3.1 billion as of September 30, 2025." | instant fact on that date |
+| growth | "Revenue rose 4.0% year over year in fiscal 2024, from $10.0 billion to $10.4 billion." | recomputed growth, direction, and both endpoints |
+| margin | "Operating margin was negative 5.0% in fiscal 2024." | operating income over revenue |
+| share of revenue | "Research and development expense was 12.0% of revenue in fiscal 2024." | numerator over revenue |
+| filing date | "The company filed its most recent 10-K on February 14, 2025." | newest filing of that form known at the snapshot |
+| event | "On March 3, 2025, the company filed an 8-K reporting Item 2.02 (Results of Operations and Financial Condition)." | 8-K with that item on that date; title equals the official caption |
+| absence | "No 8-K reporting Item 4.01 (...) was filed in the 12 months before December 31, 2025." | no such item in the window; window ends at the snapshot |
+| person | "<Name> is chief executive officer." | Wikidata CEO record current at the snapshot |
+| inference | "<premise>, so <conclusion>." or "Given that <premise>, <conclusion>." | the premise is checked as above; the conclusion becomes a question |
+
+Periods: "fiscal 2024", "FY2024", "the third quarter of fiscal 2025", "Q3 fiscal 2025",
+"as of <Month D, YYYY>", "most recent fiscal year", "most recent quarter". Attributes:
+revenue (also "net sales", "sales"), operating income or loss or margin, selling, general
+and administrative expense (SG&A), research and development expense (R&D), capital
+expenditures, cash. A sentence in no listed form is "unchecked" and its verb is "Check
+first" until the entailment judge is accepted.
+
+## Citation and quote rules
+
+- A figure's cited accession must be a filing known at the snapshot that reported that
+  attribute for that period (any filing that carried it, including later comparatives).
+- An event's cited accession must be the 8-K that reports the item on that date.
+- An absence or person sentence must link the index or record checked.
+- A quoted span must be present after normalization (NFKC, case folding, curly quotes and
+  every dash variant unified, zero-width characters removed, whitespace collapsed) in the
+  committed spans of the cited 10-K or 10-Q, the captions of the items the cited 8-K
+  reports, or the Wikidata label. No fuzzy matching.
+
+## Status and verbs
+
+| Status | Rule | Verb |
+|---|---|---|
+| verified | every applicable check passed | Say it; Show the math if derived; Ask it if an inference |
+| stale | only freshness failed | Check first |
+| unchecked | no deterministic rule covers the form | Check first |
+| failed | any value, date, item, person, quote, or citation check failed; or an inference with no premise from the record | Cut |
+
+The "Ask it" rewrite: drop the hedge ("likely", "probably", "possibly", "perhaps"), turn
+"X may be Y" into "Is X Y?", move the first auxiliary verb (is, are, was, were, will, can,
+has, have) to the front, and lead with the verified premise. Otherwise "Is it the case
+that ...?".
+
+## Mutation test
+
+Ten defects per type, sampled with the seed from all eligible sentences of the clean
+grounded template briefs (32 briefs). A defect is detected when the mutated sentence is
+not verified. Recall has a Wilson 95% interval. The false-positive rate is the share of the
+clean briefs' factual sentences (figure, date, person, event) that are not verified. The
+departed-executive type needs CEO records with an end date before the snapshot.
+
+## Anchor density
+
+Tokens: dollar amounts, percentages, full dates, and capitalized names. A token is an
+anchor when it matches the target's record (facts and derived figures within the token's
+rounding tolerance; 8-K, 10-K, 10-Q filing dates and period end dates; officer and span
+names) and none of its four lookalikes'. The company's own name and ticker are masked
+first. Density is anchors per 100 words.
+
+## Judges
+
+Bar 2 criteria 2 to 6 and Bar 1 entailment use one binary prompt each, run in two orders
+(rubric or source first, then the other way). The verdict is yes only when both orders say
+yes. The prompt says length is not evidence. Acceptance uses Cohen's kappa (judge versus the
+human label), its bootstrap interval, leniency (mean judge minus human), and verbosity
+(judge slope minus human slope on standardized length), all from the judgeaudit port.
+
+A judge's verdicts count for a criterion only after that criterion is ACCEPTED. An accepted
+entailment judge adds one check to every LLM sentence that has a source: a verified sentence
+its source does not entail becomes failed (Cut).
+
+The port matches the judgeaudit binary bit for bit on a SYNTHETIC fixture
+(`tests/fixtures/judgeaudit_SYNTHETIC_ratings.csv`, 40 items). `tests/test_stats.py` holds
+the binary's outputs as golden values; `make judgeaudit-crosscheck` reruns the binary when
+it is on PATH.
+
+## Bar 2 criteria 2 to 6, and the quadrant
+
+The next step has one field per criterion: `why_now` (2), `engage` (3), `owner_role` and
+`timeframe` (4), `stake` (5), `what_would_change` (6). The LLM schema has the same fields.
+
+- **Template briefs: known by construction, not hand-annotated.** A template fills a field
+  only when its rule produced one (`twobars/bar2/construction.py`): `why_now` only from a
+  dated 8-K in the window, `stake` only from the company's own SG&A figure. So a template
+  brief's criteria 2 to 6 are known from its fields. These values are never used as human
+  labels and never enter judge acceptance.
+- **LLM briefs:** per criterion, a human label if one exists, else the verdict of an
+  ACCEPTED judge, else pending. A brief with any criterion pending has no actionable value.
+
+A brief is correct when at least 90% of its sentences are verified or stale, and actionable
+when it meets at least 5 of 6 criteria (criterion 1 by anchor density). The quadrant counts
+briefs in each of the four cells, per variant. On template briefs the cells follow from the
+template design (name only: neither; grounded: correct, not actionable; grounded plus
+specificity: both), so the template quadrant shows the rule working end to end. It says
+nothing about any model.
+
+## LLM client and contamination probes
+
+`twobars/llm/client.py` has two adapters: the Anthropic Messages API through the official
+SDK (structured output with `output_config.format` of type `json_schema`; effort from
+`TWOBARS_EFFORT`, default `medium`, always sent; no sampling parameters), and any
+OpenAI-compatible chat completions server over plain HTTP. A refusal raises and records its
+category. Server-side refusal fallbacks are off unless `TWOBARS_FALLBACKS=default`, because a
+fallback would change the model under evaluation; the cache records the model that served
+each response.
+
+Every response is cached in `cache/llm/<task>.jsonl`, keyed by a hash of provider, requested
+model, system prompt, user prompt, schema, and sample index, with the served model id and
+the UTC run date. Every command except `make llm` is offline: a cache miss reads "pending
+run". Tests use a FakeProvider and a temporary cache.
+
+Two contamination probes run per company with `make llm`:
+
+1. **After the snapshot.** With no context, the model is asked what happened at the named
+   company after December 31, 2025, and to list dated events. A company is flagged when the
+   model lists any event dated after that day. LLM results are then reported for all
+   companies and for the unflagged (clean) subset.
+2. **Identification.** The model gets the masked fact sheet and is asked which company it
+   is. A correct answer shows the masking does not hide the company from that model.
