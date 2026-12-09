@@ -8,6 +8,7 @@ import math
 import pandas as pd
 
 from twobars.bar1 import mutate
+from twobars.config import SEED, SNAPSHOT_AT
 
 
 def test_wilson_interval_known_values() -> None:
@@ -24,6 +25,15 @@ def test_plant_is_deterministic(snap, template_briefs) -> None:
     assert a == b
 
 
+def _with_ended_ceo(snap) -> int:
+    """Targets whose committed CEO records hold a statement that ended by the snapshot."""
+    at = SNAPSHOT_AT.date().isoformat()
+    return sum(
+        bool((c.officers["end"].notna() & (c.officers["end"].astype(str) <= at)).any())
+        for c in snap.target_snapshots()
+    )
+
+
 def test_recall_table_shape(pipeline_run) -> None:
     rows = mutate.recall_table(pipeline_run.planted)
     assert [r["defect"] for r in rows] == list(mutate.DEFECTS)
@@ -34,15 +44,31 @@ def test_recall_table_shape(pipeline_run) -> None:
             assert r["ci_low"] <= r["recall"] <= r["ci_high"]
         else:
             assert r["status"] == "PENDING" and r["recall"] is None
-    # With no officer records committed, departed_executive cannot be planted.
+    # The committed CEO records hold statements that ended before the snapshot, so the
+    # former-CEO defect is planted and measured: one distinct sentence per such company.
     dep = next(r for r in rows if r["defect"] == "departed_executive")
-    assert dep["planted"] == 0
+    assert dep["status"] == "MEASURED"
+    assert dep["planted"] == min(mutate.PER_TYPE, _with_ended_ceo(pipeline_run.snap)) > 0
+
+
+def test_departed_executive_has_no_host_without_officer_records(snap, template_briefs) -> None:
+    """The pending path: with no CEO records, no former-CEO sentence can be planted (the
+    results row then reads pending; see test_snapshot_documents.py)."""
+    companies = {
+        eid: dataclasses.replace(c, officers=c.officers.iloc[0:0])
+        for eid, c in snap.companies.items()
+    }
+    bare = dataclasses.replace(snap, companies=companies)
+    clean = [b for b in template_briefs if b.variant != "name_only"]
+    assert mutate._hosts(bare, clean, "departed_executive", SEED) == []
+    assert mutate._hosts(snap, clean, "departed_executive", SEED)
 
 
 # The check that must catch each defect, read from the reason the checker gives.
 EXPECTED_REASON = {
     "stale_prior_year": "freshness",
     "wrong_fiscal_period": "numeric",
+    "departed_executive": "person: departed",
     "reversed_trend": "numeric",
     "uncited_claim": "citation",
     "invented_event": "event",
@@ -70,7 +96,7 @@ def test_each_detected_mutant_is_caught_by_the_expected_check(pipeline_run) -> N
             continue
         assert p.status != "verified"
         assert EXPECTED_REASON[p.defect] in p.reason, (p.defect, p.reason)
-    assert seen == set(mutate.DEFECTS) - {"departed_executive"}
+    assert seen == set(mutate.DEFECTS)
 
 
 def test_mutation_trials_are_distinct(pipeline_run) -> None:

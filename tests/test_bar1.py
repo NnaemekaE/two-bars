@@ -1,5 +1,6 @@
-"""Bar 1 deterministic checks on real snapshot rows, plus FIXTURE rows where the committed data
-has none (officer records and filing spans are pending a fetch; see docs/VERIFICATION.md).
+"""Bar 1 deterministic checks on real snapshot rows (XBRL facts, the 8-K index, the committed
+filing spans and CEO records), plus FIXTURE rows where a test needs a condition the committed
+data does not hold: no filing text for a cited 10-K, no officer table, a quote with curly marks.
 
 FIXTURE names and spans below are invented for tests and never enter committed data.
 """
@@ -17,7 +18,9 @@ from twobars.bar1 import numeric
 from twobars.bar1.check import check_brief, check_claim
 from twobars.bar1.normalize import contains, normalize
 from twobars.bar1.parse import parse_claim, parse_money
+from twobars.bar1.quote import check_quote
 from twobars.bar1.result import Check, status_from
+from twobars.config import PUBLIC, SNAPSHOT_AT
 from twobars.generate.schema import Cite, Claim
 from twobars.snapshot import xbrl
 
@@ -25,6 +28,7 @@ INTC = "cik:0000050863"
 TEN_K = "0000050863-25-000009"  # fiscal 2024 10-K
 EIGHT_K_202 = "0000050863-25-000169"  # 8-K, Item 2.02, October 23, 2025
 XBRL_REV = "XBRL us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax FY2024"
+DASHES = ("\u2014", "\u2013")  # em dash, en dash (written as escapes)
 
 
 @pytest.fixture(scope="module")
@@ -266,12 +270,54 @@ def test_quote_against_8k_captions(intc) -> None:
     assert r.status == "failed" and "quote" in r.reason
 
 
-def test_quote_pending_without_filing_text_then_checked_with_fixture(intc) -> None:
+def test_quote_is_pending_only_without_committed_filing_text(intc) -> None:
     span = "FIXTURE quoted words from the annual report"
     cite = Cite(accession=TEN_K, section=XBRL_REV, span=span)
     text = "Revenue for fiscal 2024 was $53.1 billion."
-    assert intc.spans.empty
-    assert _check(intc, text, cite=cite).status == "unchecked"
+    # The cited 10-K has committed text, and these words are not in it: the quote fails.
+    assert len(intc.spans[intc.spans["accession"] == TEN_K]) > 0
+    r = _check(intc, text, cite=cite)
+    assert r.status == "failed" and f"span not found in the committed text of {TEN_K}" in r.reason
+    # With no committed text for the cited 10-K, the same quote is pending, never assumed.
+    no_text = dataclasses.replace(intc, spans=intc.spans.iloc[0:0])
+    r = _check(no_text, text, cite=cite)
+    assert r.status == "unchecked" and f"pending: no committed filing text for {TEN_K}" in r.reason
+
+
+def test_every_fetched_document_backs_a_quote_from_its_own_spans(snap) -> None:
+    documents = 0
+    for c in snap.target_snapshots():
+        for acc, g in c.spans.groupby("accession", sort=True):
+            row = g.iloc[0]
+            check, evidence = check_quote(c, Cite(accession=acc, span=row["text"]))
+            assert check is not None and check.passed is True, (c.ticker, acc, check)
+            assert [e.source for e in evidence] == ["filing span"]
+            assert evidence[0].url == row["source_url"]
+            assert evidence[0].url.startswith("https://www.sec.gov/Archives/edgar/data/")
+            documents += 1
+    fetched = pd.read_csv(PUBLIC / "documents.csv", dtype=str)
+    assert documents == int((fetched["spans"].astype(int) > 0).sum()) > 0
+
+
+def test_a_hyphen_in_a_quote_matches_a_dash_in_the_filing(snap) -> None:
+    """Spans keep the filing's own dashes; a quote typed with a hyphen still matches them."""
+    dashed = [
+        (c, r)
+        for c in snap.target_snapshots()
+        for r in c.spans.itertuples()
+        if any(d in r.text for d in DASHES)
+    ]
+    assert dashed
+    for c, r in dashed:
+        typed = r.text.replace(DASHES[0], "-").replace(DASHES[1], "-")
+        check, _ = check_quote(c, Cite(accession=r.accession, span=typed))
+        assert check is not None and check.passed is True, (c.ticker, r.span_id)
+
+
+def test_quote_against_a_fixture_span_with_curly_marks(intc) -> None:
+    span = "FIXTURE quoted words from the annual report"
+    cite = Cite(accession=TEN_K, section=XBRL_REV, span=span)
+    text = "Revenue for fiscal 2024 was $53.1 billion."
     fixture = pd.DataFrame(
         [
             {
@@ -313,8 +359,38 @@ def test_person_checks_with_fixture_officers(intc) -> None:
     assert r.status == "failed" and "departed" in r.reason
     r = _check(c, "Fixture Person Three is chief executive officer.", "person", cite)
     assert r.status == "failed"
+    # Against the committed records, a name with no statement fails as "no CEO record".
+    assert len(intc.officers) > 0
     r = _check(intc, "Fixture Person Two is chief executive officer.", "person", cite)
+    assert r.status == "failed" and "no CEO record for Fixture Person Two" in r.reason
+    # A company with no officer table at all fails every person sentence the same way.
+    none = dataclasses.replace(intc, officers=intc.officers.iloc[0:0])
+    r = _check(none, "Fixture Person Two is chief executive officer.", "person", cite)
     assert r.status == "failed" and "no officer record" in r.reason
+
+
+def test_person_checks_on_committed_officer_records(snap) -> None:
+    """Every committed CEO statement of a target: open and started by the snapshot verifies,
+    ended by the snapshot fails as departed, undated fails with no current record."""
+    at = SNAPSHOT_AT.date().isoformat()
+    outcomes = []
+    for c in snap.target_snapshots():
+        o = c.officers
+        assert not o["person"].duplicated().any(), c.ticker  # one statement per person here
+        for r in o.itertuples():
+            cite = Cite(section="Wikidata P169", url=r.source_url)
+            got = _check(c, f"{r.person} is chief executive officer.", "person", cite)
+            if pd.notna(r.end) and r.end <= at:
+                assert got.status == "failed" and "departed" in got.reason, (c.ticker, r.person)
+                outcomes.append("departed")
+            elif pd.notna(r.start) and r.start <= at:
+                assert got.status == "verified", (c.ticker, r.person, got.reason)
+                assert got.evidence[0].url == r.source_url
+                outcomes.append("current")
+            else:
+                assert got.status == "failed" and "no dated record" in got.reason
+                outcomes.append("undated")
+    assert {"departed", "current"} <= set(outcomes)
 
 
 def test_inference_takes_its_premise_status(intc) -> None:
