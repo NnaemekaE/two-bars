@@ -14,7 +14,7 @@
     <span class="label">ILLUSTRATIVE</span>: the briefs on this page are deterministic templates
     written from public SEC data, not model output.
     <span class="label">MEASURED</span>: every check, verb, and count comes from
-    <code>make results</code> at commit <code>8dafcb6f339c8d34718b8a5574e80f6ad67ba2bb-dirty</code>.
+    <code>make results</code> at commit <code>884c19ce68509eebde444a748432f3cb2b4d8410-dirty</code>.
     <span class="label">DRAFT v0.1</span>: the rubric has one rater, and its labels are pending.
     <span class="label">NOT A CLAIM</span> about any company's prospects.
     LLM briefs: pending run (`make llm`); none is shown or summarized here.
@@ -151,23 +151,23 @@ discovery question, or gets cut.</p>
 <h3>Quadrant: correct by actionable (MEASURED on ILLUSTRATIVE briefs)</h3>
 <p>Correct: at least 90% of a brief&#x27;s sentences verified or stale. Actionable: at least 5 of 6 criteria (criterion 1 by anchor density; criteria 2 to 6 known by construction for template briefs). Thresholds are DRAFT v0.1.</p>
 <table>
-<tr><th>Variant</th><th>Correct and actionable</th><th>Correct, not actionable</th><th>Not correct, actionable</th><th>Neither</th></tr>
-<tr><td>Name only</td><td>0</td><td>0</td><td>0</td><td>16</td></tr>
-<tr><td>Grounded</td><td>0</td><td>16</td><td>0</td><td>0</td></tr>
-<tr><td>Grounded plus specificity</td><td>16</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th>Variant</th><th>Correct and actionable</th><th>Correct, not actionable</th><th>Not correct, actionable</th><th>Neither</th><th>Correct undecided</th></tr>
+<tr><td>Name only</td><td>0</td><td>0</td><td>0</td><td>16</td><td>0</td></tr>
+<tr><td>Grounded</td><td>0</td><td>16</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Grounded plus specificity</td><td>16</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
 </table>
 <h3>LLM briefs</h3>
 <p>pending run: 48 of 48 briefs have no cached output. Command: <code>make llm</code> (default model id <code>claude-opus-5-5</code>, set TWOBARS_MODEL to change it). The contamination probes, the LLM quadrant, and the Bar 1 checks on model output are pending the same run.</p>
 <h3>Judge acceptance (DRAFT v0.1 rule)</h3>
 <table>
-<tr><th>Criterion</th><th>Status</th><th>Kappa</th><th>95% CI</th><th>Reason</th></tr>
-<tr><td>Specific to this account</td><td>deterministic</td><td>n/a</td><td>n/a</td><td>anchor density, no judge</td></tr>
-<tr><td>Why-now tied to a dated event</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
-<tr><td>Names a role or person to engage</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
-<tr><td>Next step with an owner and a timeframe</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
-<tr><td>Sizes the stake from the account&#x27;s own numbers</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
-<tr><td>Says what would change the recommendation</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
-<tr><td>Bar 1 entailment: the cited source entails the sentence</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
+<tr><th>Criterion</th><th>Status</th><th>Kappa</th><th>95% CI</th><th>Leniency</th><th>Verbosity</th><th>Both orders agree</th><th>Reason</th></tr>
+<tr><td>Specific to this account</td><td>deterministic</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>anchor density, no judge</td></tr>
+<tr><td>Why-now tied to a dated event</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
+<tr><td>Names a role or person to engage</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
+<tr><td>Next step with an owner and a timeframe</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
+<tr><td>Sizes the stake from the account&#x27;s own numbers</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
+<tr><td>Says what would change the recommendation</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
+<tr><td>Bar 1 entailment: the cited source entails the sentence</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
 </table>
 <h3>Human audit of natural briefs</h3>
 <p>pending human labels: 30 LLM briefs are to be hand-audited and reported apart from the planted defects.</p>

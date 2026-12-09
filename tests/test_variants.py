@@ -43,6 +43,20 @@ def test_grounded_prompts_mask_name_and_ticker(snap) -> None:
         assert c.ticker in user and "FACTS" not in user
 
 
+def test_prompts_carry_no_accession_or_cik(snap) -> None:
+    """An accession starts with the filer's CIK, so prompts use opaque labels instead."""
+    for c in snap.target_snapshots():
+        cik = str(c.cik).zfill(10)
+        prompts = [variants.prompt(c, v)[1] for v in ("grounded", "grounded_specific")]
+        prompts.append(variants.PROBE.format(facts=variants.masked_sheet(c)))
+        for user in prompts:
+            assert not variants.ACCESSION.search(user), c.ticker
+            assert cik not in user and cik.lstrip("0") not in user, c.ticker
+        tokens = variants.accession_tokens(c)
+        assert len(set(tokens.values())) == len(tokens)
+        assert all(re.fullmatch(r"F\d{3}", label) for label in tokens.values())
+
+
 def test_specific_prompt_asks_for_every_next_step_field(snap) -> None:
     c = snap.target_snapshots()[0]
     _, plain = variants.prompt(c, "grounded")
@@ -115,3 +129,81 @@ def test_later_events_parser() -> None:
     ans = {"events": [{"date": "2026-01-01"}, {"date": "2025-12-31"}, {"date": "Jan 2026"}]}
     assert variants.later_events(ans, "2025-12-31") == [{"date": "2026-01-01"}]
     assert variants.later_events({}, "2025-12-31") == []
+
+
+def test_llm_output_runs_through_the_checks_for_every_claim_kind(snap) -> None:
+    """A hand-written, schema-valid response (test input, not model output) goes through
+    to_brief and check_brief: accession labels map back, absence and person claims carry
+    their receipt, quoted XBRL values count, and inferences are asked."""
+    import dataclasses
+
+    import pandas as pd
+
+    from twobars import verbs
+    from twobars.bar1.check import check_brief
+
+    c = snap.companies["cik:0000050863"]
+    officers = pd.DataFrame(
+        [{"person": "Fixture Chief", "start": "2025-03-01", "end": None,
+          "source_url": "https://example.invalid/fixture-record"}]
+    )  # fmt: skip
+    c = dataclasses.replace(c, officers=officers)
+    fixture = dataclasses.replace(snap, companies=snap.companies | {c.entity_id: c})
+    label = variants.accession_tokens(c)
+    ten_k, eight_k = label["0000050863-25-000009"], label["0000050863-25-000169"]
+    rev = "XBRL us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+    mask = variants.MASK
+
+    def claim(text, ctype, acc="", section="", span=""):
+        return {"text": text, "type": ctype,
+                "cite": {"accession": acc, "section": section, "span": span}}  # fmt: skip
+
+    resp = {
+        "claims": [
+            claim("Revenue for fiscal 2024 was $53.1 billion.", "figure", ten_k, rev),
+            claim(
+                "Revenue for fiscal 2024 was $53.1 billion.",
+                "figure",
+                ten_k,
+                rev,
+                "53,101,000,000 USD",
+            ),  # fmt: skip
+            claim(
+                f"{mask} filed its most recent 10-K on January 31, 2025.",
+                "date",
+                ten_k,
+                "10-K filing",
+            ),  # fmt: skip
+            claim(
+                f"On October 23, 2025, {mask} filed an 8-K reporting Item 2.02.",
+                "event",
+                eight_k,
+                "8-K Item 2.02",
+            ),  # fmt: skip
+            claim(
+                "No 8-K reporting Item 4.01 (Changes in Registrant's Certifying Accountant) "
+                "was filed in the 12 months before December 31, 2025.",
+                "event",
+                "",
+                "8-K index",
+            ),  # fmt: skip
+            claim("Fixture Chief is chief executive officer.", "person", "", "Wikidata P169"),
+            claim(
+                "Revenue for fiscal 2024 was $53.1 billion, so budgets are likely tight.",
+                "inference",
+                ten_k,
+                rev,
+            ),  # fmt: skip
+        ],
+        "next_step": {k: "" for k in variants.NEXT_STEP_FIELDS} | {"action": "Meet."},
+    }
+    b = variants.to_brief(c, "grounded", 1, json.dumps(resp), "hand-written-test-input")
+    assert b.claims[0].cite.accession == "0000050863-25-000009"
+    assert b.claims[4].cite.url and "dateb=20251231" in b.claims[4].cite.url
+    assert b.claims[5].cite.url == "https://example.invalid/fixture-record"
+    results = verbs.assign(check_brief(fixture, b), [b.company])
+    got = [(r.status, r.verb) for r in results]
+    assert got == [("verified", "Say it")] * 6 + [("verified", "Ask it")], [
+        (r.text, r.reason) for r in results
+    ]
+    assert results[-1].question == ("Revenue for fiscal 2024 was $53.1 billion. Are budgets tight?")

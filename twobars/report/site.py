@@ -91,7 +91,9 @@ def brief_view(br: BriefRun) -> tuple[dict, dict]:
         "n": len(br.results),
         "groups": groups,
         "next_step": b.next_step.parts(),
-        "bar1": "correct" if br.correct else "not correct",
+        "bar1": {True: "correct", False: "not correct"}.get(
+            br.correct, f"undecided ({br.unchecked} sentences unchecked)"
+        ),
         "bar2": bar2_text(br),
         "footer": footer_text(counts),
     }

@@ -126,11 +126,11 @@ A template fills a next-step field only when its rule produced one, so these val
 
 Correct: at least 90% of a brief's sentences verified or stale. Actionable: at least 5 of 6 criteria (criterion 1 by anchor density; criteria 2 to 6 known by construction for template briefs). Thresholds are DRAFT v0.1.
 
-| Variant | Correct and actionable | Correct, not actionable | Not correct, actionable | Neither |
-|---|---|---|---|---|
-| Name only | 0 | 0 | 0 | 16 |
-| Grounded | 0 | 16 | 0 | 0 |
-| Grounded plus specificity | 16 | 0 | 0 | 0 |
+| Variant | Correct and actionable | Correct, not actionable | Not correct, actionable | Neither | Correct undecided |
+|---|---|---|---|---|---|
+| Name only | 0 | 0 | 0 | 16 | 0 |
+| Grounded | 0 | 16 | 0 | 0 | 0 |
+| Grounded plus specificity | 16 | 0 | 0 | 0 | 0 |
 
 ### LLM briefs
 
@@ -138,15 +138,15 @@ pending run: 48 of 48 briefs have no cached output. Command: `make llm` (default
 
 ### Judge acceptance (DRAFT v0.1 rule)
 
-| Criterion | Status | Kappa | 95% CI | Reason |
-|---|---|---|---|---|
-| Specific to this account | deterministic | n/a | n/a | anchor density, no judge |
-| Why-now tied to a dated event | PENDING_LABELS | n/a | n/a | pending human labels |
-| Names a role or person to engage | PENDING_LABELS | n/a | n/a | pending human labels |
-| Next step with an owner and a timeframe | PENDING_LABELS | n/a | n/a | pending human labels |
-| Sizes the stake from the account's own numbers | PENDING_LABELS | n/a | n/a | pending human labels |
-| Says what would change the recommendation | PENDING_LABELS | n/a | n/a | pending human labels |
-| Bar 1 entailment: the cited source entails the sentence | PENDING_LABELS | n/a | n/a | pending human labels |
+| Criterion | Status | Kappa | 95% CI | Leniency | Verbosity | Both orders agree | Reason |
+|---|---|---|---|---|---|---|---|
+| Specific to this account | deterministic | n/a | n/a | n/a | n/a | n/a | anchor density, no judge |
+| Why-now tied to a dated event | PENDING_LABELS | n/a | n/a | n/a | n/a | n/a | pending human labels |
+| Names a role or person to engage | PENDING_LABELS | n/a | n/a | n/a | n/a | n/a | pending human labels |
+| Next step with an owner and a timeframe | PENDING_LABELS | n/a | n/a | n/a | n/a | n/a | pending human labels |
+| Sizes the stake from the account's own numbers | PENDING_LABELS | n/a | n/a | n/a | n/a | n/a | pending human labels |
+| Says what would change the recommendation | PENDING_LABELS | n/a | n/a | n/a | n/a | n/a | pending human labels |
+| Bar 1 entailment: the cited source entails the sentence | PENDING_LABELS | n/a | n/a | n/a | n/a | n/a | pending human labels |
 
 ### Human audit of natural briefs
 

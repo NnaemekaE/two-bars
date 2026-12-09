@@ -9,8 +9,10 @@ Three variants times two samples times eight companies gives 48 briefs:
   company's numbers, and what would change the recommendation.
 
 Grounded prompts mask the company's name and ticker ("Company A") so the model writes from
-the fact sheet, not from memory; the name is restored in the output. Two contamination probes
-run per company:
+the fact sheet, not from memory; the name is restored in the output. Accession numbers are
+replaced with opaque labels (F001, F002, ...) in every prompt, because an accession starts
+with the filer's CIK and would name the company through the mask; the labels are mapped back
+in the output. Two contamination probes run per company:
 - after the snapshot: with no context, the model is asked what happened at the named company
   after the snapshot date. A company is flagged when the model claims to know a dated event
   after that date. Results on flagged companies are reported apart from the clean subset.
@@ -130,10 +132,13 @@ NAME_ONLY = (
 GROUNDED = (
     "The facts below describe one public company, called {mask}, as known on {date}. Use "
     "only these facts. For every figure, date, person, or event claim, set cite.accession to "
-    "the accession on the fact you used, cite.section to its section, and cite.span to an "
-    "exact quote from the fact when the fact has text. An inference must start from one of "
-    "these facts and be typed inference. State money in dollars with billion or million and "
-    "name the fiscal period.\n\nFACTS\n{facts}"
+    "the accession label on the fact you used (such as F001) and cite.section to its section. "
+    "Set cite.span to an exact quote from that fact (for an XBRL fact, its value as printed, "
+    "such as 1,234,000,000 USD), or leave it empty. For a claim that no 8-K reported an item "
+    "in a period, leave cite.accession empty and set cite.section to 8-K index. An inference "
+    "must start from one of these facts, written as '<fact>, so <conclusion>', and be typed "
+    "inference. State money in dollars with billion or million and name the fiscal period."
+    "\n\nFACTS\n{facts}"
 )
 SPECIFIC = (
     "\n\nMake the brief specific to this company: tie why now to a dated event from the "
@@ -187,9 +192,30 @@ def fact_sheet(c: CompanySnapshot) -> str:
     for _, r in c.officers.iterrows():
         lines.append(
             f"OFFICER | chief executive officer | {r['person']} | start {r['start'] or ''} | "
-            f"end {r['end'] or ''}"
+            f"end {r['end'] or ''} | section Wikidata P169"
         )
     return "\n".join(lines)
+
+
+ACCESSION = re.compile(r"\b\d{10}-\d{2}-\d{6}\b")
+
+
+def accession_tokens(c: CompanySnapshot) -> dict[str, str]:
+    """{accession: opaque label} for the company's fact sheet, in order of first appearance."""
+    out: dict[str, str] = {}
+    for m in ACCESSION.finditer(fact_sheet(c)):
+        out.setdefault(m.group(0), f"F{len(out) + 1:03d}")
+    return out
+
+
+def opaque(text: str, c: CompanySnapshot) -> str:
+    """Replace every accession with its label, so no prompt carries the filer's CIK."""
+    tokens = accession_tokens(c)
+    return ACCESSION.sub(lambda m: tokens.get(m.group(0), "F000"), text)
+
+
+def masked_sheet(c: CompanySnapshot) -> str:
+    return opaque(mask(fact_sheet(c), c), c)
 
 
 def mask(text: str, c: CompanySnapshot) -> str:
@@ -207,28 +233,49 @@ def prompt(c: CompanySnapshot, variant: str) -> tuple[str, str]:
         return SYSTEM, NAME_ONLY.format(
             name=display_name(c.name), ticker=c.ticker, date=SNAPSHOT_LABEL
         )
-    user = GROUNDED.format(mask=MASK, date=SNAPSHOT_LABEL, facts=mask(fact_sheet(c), c))
+    user = GROUNDED.format(mask=MASK, date=SNAPSHOT_LABEL, facts=masked_sheet(c))
     if variant == "grounded_specific":
         user += SPECIFIC + SPECIFIC_FIELDS
     return SYSTEM, user
 
 
+def receipt_url(c: CompanySnapshot, text: str, section: str | None) -> str | None:
+    """The link to what a check reads, for sentences whose receipt is an index or a record:
+    the 8-K index for an absence claim, the CEO record for a person claim. Deterministic; the
+    model never supplies it."""
+    from twobars.bar1.parse import parse_claim
+
+    p = parse_claim(text)
+    if p.kind == "absence":
+        return ev8k.edgar_8k_index_url(c.cik)
+    if p.kind == "person" and len(c.officers):
+        hit = c.officers[c.officers["person"] == p.person]
+        return str(hit["source_url"].iloc[0]) if len(hit) else None
+    return None
+
+
 def to_brief(c: CompanySnapshot, variant: str, sample: int, text: str, model: str) -> Brief:
     data = json.loads(text)
     bid = brief_id("llm", variant, c.ticker, sample)
+    real = {label: acc for acc, label in accession_tokens(c).items()}
     claims = []
     for i, cl in enumerate(data["claims"], 1):
         cite = cl.get("cite") or {}
+        sentence = unmask(cl["text"], c)
+        acc = (cite.get("accession") or "").strip()
+        section = (cite.get("section") or "").strip() or None
         cite_obj = Cite(
-            accession=cite.get("accession") or None,
-            section=cite.get("section") or None,
+            accession=real.get(acc, acc) or None,
+            section=section,
             span=unmask(cite["span"], c) if cite.get("span") else None,
         )
-        has = cite_obj.accession or cite_obj.span
+        has = cite_obj.accession or cite_obj.span or cite_obj.section
+        if has:
+            cite_obj.url = receipt_url(c, sentence, section)
         claims.append(
             Claim(
                 claim_id=f"{bid}-c{i:02d}",
-                text=unmask(cl["text"], c),
+                text=sentence,
                 type=cl["type"],
                 cite=cite_obj if has else None,
             )
@@ -287,7 +334,7 @@ def probe(snap: Snapshot, client: CachedClient) -> list[dict]:
     for c in snap.target_snapshots():
         try:
             ident = client.get(
-                PROBE_TASK, SYSTEM, PROBE.format(facts=mask(fact_sheet(c), c)), PROBE_SCHEMA
+                PROBE_TASK, SYSTEM, PROBE.format(facts=masked_sheet(c)), PROBE_SCHEMA
             )
             later = client.get(AFTER_TASK, AFTER_SYSTEM, after_prompt(c), AFTER_SCHEMA)
         except PendingRun:

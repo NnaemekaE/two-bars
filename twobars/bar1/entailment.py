@@ -7,6 +7,9 @@ It runs in both orders (source first, sentence first); the verdict is "yes" only
 yes. It is validated against 50 hand-labeled claims (labels/claims_50.csv) with Cohen's
 kappa and a bootstrap interval, and used only if accepted.
 
+For an inference ("<premise>, so <conclusion>") the judge reads the premise only: the
+conclusion goes beyond the source by design and is asked as a question, never checked.
+
 Status: pending run (needs `make llm`) and pending human labels.
 """
 
@@ -14,6 +17,7 @@ from __future__ import annotations
 
 import json
 
+from twobars.bar1.parse import parse_claim
 from twobars.bar1.result import ClaimResult
 from twobars.llm.client import CachedClient
 
@@ -37,6 +41,13 @@ SYSTEM = (
 
 def source_text(r: ClaimResult) -> str:
     return "\n".join(e.text for e in r.evidence)
+
+
+def judged_text(r: ClaimResult) -> str:
+    """What the judge reads: an inference's premise, otherwise the whole sentence."""
+    if r.kind.startswith("inference"):
+        return parse_claim(r.text, r.type).premise_text or r.text
+    return r.text
 
 
 def prompts(sentence: str, source: str) -> tuple[str, str]:

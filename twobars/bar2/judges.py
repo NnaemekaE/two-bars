@@ -2,8 +2,8 @@
 
 Each criterion is a binary question about one brief. Controls:
 - Position swap: every brief is judged twice, once with the rubric before the brief and once
-  after it. The verdict is "yes" only when both orders say yes; order consistency is
-  reported per criterion.
+  after it. The verdict is "yes" only when both orders say yes. How often the two orders
+  agree is reported per criterion (`order_agreement`, the judge table in RESULTS.md).
 - Length control: the prompt tells the judge that length is not evidence, and the verbosity
   check (judge slope minus human slope on standardized brief length) runs at acceptance.
 A judge is used for a criterion only if acceptance (acceptance.py) says ACCEPTED.
@@ -110,6 +110,15 @@ def judge(client: CachedClient, brief: Brief, criterion: str) -> Verdict:
         ra["verdict"] == rb["verdict"],
         ra["rationale"],
     )
+
+
+def order_agreement(verdicts: list[Verdict]) -> dict[str, tuple[int, int]]:
+    """{criterion: (verdicts where both orders gave the same answer, verdicts)}."""
+    out: dict[str, tuple[int, int]] = {}
+    for v in verdicts:
+        k, n = out.get(v.criterion, (0, 0))
+        out[v.criterion] = (k + int(v.consistent), n + 1)
+    return out
 
 
 def judge_all(client: CachedClient, briefs: list[Brief]) -> tuple[list[Verdict], int]:

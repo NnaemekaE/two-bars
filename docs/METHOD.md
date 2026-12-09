@@ -167,8 +167,12 @@ human label), its bootstrap interval, leniency (mean judge minus human), and ver
 (judge slope minus human slope on standardized length), all from the judgeaudit port.
 
 A judge's verdicts count for a criterion only after that criterion is ACCEPTED. An accepted
-entailment judge adds one check to every LLM sentence that has a source: a verified sentence
-its source does not entail becomes failed (Cut).
+entailment judge adds one check to every LLM sentence that has a source: a sentence its
+source does not entail becomes failed (Cut). For an inference the judge reads the premise
+only, since the conclusion goes beyond the source by design and is asked, not stated; the
+50 hand-labeled claims carry the same text the judge reads. The judge table reports, per
+criterion, kappa and its interval, the leniency and verbosity checks, and how often the two
+orders gave the same answer.
 
 The port matches the judgeaudit binary bit for bit on a SYNTHETIC fixture
 (`tests/fixtures/judgeaudit_SYNTHETIC_ratings.csv`, 40 items). `tests/test_stats.py` holds
@@ -188,8 +192,10 @@ The next step has one field per criterion: `why_now` (2), `engage` (3), `owner_r
 - **LLM briefs:** per criterion, a human label if one exists, else the verdict of an
   ACCEPTED judge, else pending. A brief with any criterion pending has no actionable value.
 
-A brief is correct when at least 90% of its sentences are verified or stale, and actionable
-when it meets at least 5 of 6 criteria (criterion 1 by anchor density). The quadrant counts
+A brief is correct when at least 90% of its sentences (inferences included) are verified or
+stale; undecided when it is below that now but would reach it if its unchecked sentences
+verified; and not correct otherwise. It is actionable when it meets at least 5 of 6 criteria
+(criterion 1 by anchor density). The quadrant counts
 briefs in each of the four cells, per variant. On template briefs the cells follow from the
 template design (name only: neither; grounded: correct, not actionable; grounded plus
 specificity: both), so the template quadrant shows the rule working end to end. It says
@@ -204,6 +210,13 @@ OpenAI-compatible chat completions server over plain HTTP. A refusal raises and 
 category. Server-side refusal fallbacks are off unless `TWOBARS_FALLBACKS=default`, because a
 fallback would change the model under evaluation; the cache records the model that served
 each response.
+
+Grounded prompts mask the company's names and replace every accession number with an
+opaque label (F001, F002, ...), because an accession starts with the filer's CIK. The labels
+map back to accessions when a response becomes a brief. The prompt asks for a span copied
+from the cited fact (an XBRL value as printed) or none, and for the section "8-K index" on a
+claim that no 8-K reported an item. For absence and person sentences the brief carries the
+link to the index or record the check reads; the model never supplies a link.
 
 Every response is cached in `cache/llm/<task>.jsonl`, keyed by a hash of provider, requested
 model, system prompt, user prompt, schema, and sample index, with the served model id and

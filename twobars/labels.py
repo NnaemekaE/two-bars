@@ -93,7 +93,10 @@ def claim_labels(path: Path | None = None) -> dict[str, int]:
 
 
 def sample_claims(results: list, k: int = 50, path: Path | None = None) -> Path:
-    """Write the 50-claim sample (empty labels) from checked LLM-brief claims with sources."""
+    """Write the 50-claim sample (empty labels) from checked LLM-brief claims with sources.
+    The text column holds what the entailment judge reads (an inference's premise)."""
+    from twobars.bar1.entailment import judged_text
+
     pool = [r for r in results if r.evidence and r.brief_id.startswith("llm-")]
     if len(pool) < k:
         raise SystemExit(f"pending run: only {len(pool)} LLM claims with sources (`make llm`)")
@@ -108,7 +111,7 @@ def sample_claims(results: list, k: int = 50, path: Path | None = None) -> Path:
                 {
                     "claim_id": r.claim_id,
                     "brief_id": r.brief_id,
-                    "text": r.text,
+                    "text": judged_text(r),
                     "source_text": "\n".join(e.text for e in r.evidence),
                     "status": PENDING,
                 }

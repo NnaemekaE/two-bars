@@ -281,18 +281,34 @@ def bar2_lines(r: Run) -> list[str]:
         "density; criteria 2 to 6 known by construction for template briefs). Thresholds are "
         "DRAFT v0.1.",
         "",
-        "| Variant | Correct and actionable | Correct, not actionable | Not correct, actionable "
-        "| Neither |",
-        "|---|---|---|---|---|",
+        QUADRANT_HEAD.format(who=""),
+        "|---" * 6 + "|",
+        *_quadrant_rows(_by_variant(r.template)),
+        "",
     ]
-    for v, runs in _by_variant(r.template).items():
-        q = Counter((br.correct, br.actionable) for br in runs)
-        lines.append(
-            f"| {VARIANT_TITLES[v]} | {q[(True, True)]} | {q[(True, False)]} | "
-            f"{q[(False, True)]} | {q[(False, False)]} |"
-        )
-    lines.append("")
     return lines
+
+
+QUADRANT_HEAD = (
+    "| Variant{who} | Correct and actionable | Correct, not actionable | Not correct, actionable "
+    "| Neither | Correct undecided |"
+)
+QUADRANT_NOTE = (
+    "Correct undecided: below the bar now, at or above it if its unchecked sentences verify; "
+    "those briefs wait on checks, not on a verdict."
+)
+
+
+def _quadrant_rows(runs_by_variant: dict[str, list[BriefRun]]) -> list[str]:
+    rows = []
+    for v, runs in runs_by_variant.items():
+        q = Counter((br.correct, br.actionable) for br in runs)
+        undecided = sum(br.correct is None for br in runs)
+        rows.append(
+            f"| {VARIANT_TITLES[v]} | {q[(True, True)]} | {q[(True, False)]} | "
+            f"{q[(False, True)]} | {q[(False, False)]} | {undecided} |"
+        )
+    return rows
 
 
 def _status_rows(runs_by_variant: dict[str, list[BriefRun]]) -> list[str]:
@@ -353,17 +369,13 @@ def llm_lines(r: Run) -> list[str]:
         ]
         return lines
     lines += [
-        "| Variant (LLM, scored briefs) | Correct and actionable | Correct, not actionable | "
-        "Not correct, actionable | Neither |",
-        "|---|---|---|---|---|",
+        QUADRANT_HEAD.format(who=" (LLM, scored briefs)"),
+        "|---" * 6 + "|",
+        *_quadrant_rows(_by_variant(scored)),
+        "",
+        QUADRANT_NOTE,
+        "",
     ]
-    for v, runs in _by_variant(scored).items():
-        q = Counter((br.correct, br.actionable) for br in runs)
-        lines.append(
-            f"| {VARIANT_TITLES[v]} | {q[(True, True)]} | {q[(True, False)]} | "
-            f"{q[(False, True)]} | {q[(False, False)]} |"
-        )
-    lines.append("")
     return lines
 
 
@@ -371,9 +383,11 @@ def judge_lines(r: Run) -> list[str]:
     lines = [
         "### Judge acceptance (DRAFT v0.1 rule)",
         "",
-        "| Criterion | Status | Kappa | 95% CI | Reason |",
-        "|---|---|---|---|---|",
-        "| Specific to this account | deterministic | n/a | n/a | anchor density, no judge |",
+        "| Criterion | Status | Kappa | 95% CI | Leniency | Verbosity | Both orders agree | "
+        "Reason |",
+        "|---" * 8 + "|",
+        "| Specific to this account | deterministic | n/a | n/a | n/a | n/a | n/a | anchor "
+        "density, no judge |",
     ]
     for a in r.acceptance:
         ci = (
@@ -381,7 +395,14 @@ def judge_lines(r: Run) -> list[str]:
             if a.kappa_ci_low is not None
             else "n/a"
         )
-        lines.append(f"| {a.name} | {a.status} | {f2(a.kappa)} | {ci} | {a.reason} |")
+        k, n = r.order_agreement.get(a.id, (0, 0))
+        agree = f"{k} of {n}" if n else "n/a"
+        lenient = a.leniency if a.leniency != "NOT_EVALUATED" else "n/a"
+        verbose = a.verbosity if a.verbosity != "NOT_EVALUATED" else "n/a"
+        lines.append(
+            f"| {a.name} | {a.status} | {f2(a.kappa)} | {ci} | {lenient} | {verbose} | {agree} "
+            f"| {a.reason} |"
+        )
     lines += [
         "",
         "### Human audit of natural briefs",

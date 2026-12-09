@@ -73,3 +73,43 @@ def test_llm_bar2_needs_labels_or_an_accepted_judge(snap, template_briefs, tmp_p
     _llm_bar2([br2], human, judged, accepted=set(crits))
     assert br2.bar2 == dict.fromkeys(crits, 0) and br2.bar2_source == "human labels"
     assert CachedClient(FakeProvider(), cache_dir=tmp_path).offline  # offline by default
+
+
+def test_correct_is_undecided_while_unchecked_sentences_could_tip_it(snap, template_briefs) -> None:
+    from twobars.bar1.result import ClaimResult
+
+    b = template_briefs[0]
+
+    def run_of(statuses: list[str]) -> BriefRun:
+        rs = [ClaimResult(b.brief_id, f"c{i}", "x", "figure", "amount", s, "")
+              for i, s in enumerate(statuses)]  # fmt: skip
+        return BriefRun(b, rs, anchors.anchors(snap, b))
+
+    assert run_of(["verified"] * 10).correct is True
+    assert run_of(["verified"] * 8 + ["unchecked"] * 2).correct is None
+    assert run_of(["verified"] * 8 + ["failed"] * 2).correct is False
+    assert run_of(["verified"] * 5 + ["unchecked"] * 5).correct is None
+    assert run_of(["verified"] * 5 + ["failed", "unchecked"] * 2 + ["failed"]).correct is False
+
+
+def test_order_agreement_counts_verdicts_where_both_orders_match() -> None:
+    from twobars.bar2.judges import Verdict, order_agreement
+
+    vs = [
+        Verdict("b1", "c2_why_now", "yes", "yes", 1, True, ""),
+        Verdict("b2", "c2_why_now", "yes", "no", 0, False, ""),
+        Verdict("b1", "c3_role", "no", "no", 0, True, ""),
+    ]
+    assert order_agreement(vs) == {"c2_why_now": (1, 2), "c3_role": (1, 1)}
+
+
+def test_entailment_reads_an_inference_premise_only() -> None:
+    from twobars.bar1.entailment import judged_text
+    from twobars.bar1.result import ClaimResult
+
+    text = "Revenue for fiscal 2024 was $53.1 billion, so budgets are likely tight."
+    r = ClaimResult("b", "c1", text, "inference", "inference:amount", "verified", "")
+    assert judged_text(r) == "Revenue for fiscal 2024 was $53.1 billion"
+    fact = ClaimResult("b", "c2", "Revenue for fiscal 2024 was $53.1 billion.", "figure",
+                       "amount", "verified", "")  # fmt: skip
+    assert judged_text(fact) == fact.text

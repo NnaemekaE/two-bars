@@ -41,12 +41,24 @@ class BriefRun:
 
     @property
     def correct_share(self) -> float:
+        """Share of all sentences (inferences included) that are verified or stale."""
         ok = sum(r.status in ("verified", "stale") for r in self.results)
         return ok / len(self.results) if self.results else 0.0
 
     @property
-    def correct(self) -> bool:
-        return self.correct_share >= CORRECT_SHARE_BAR
+    def unchecked(self) -> int:
+        return sum(r.status == "unchecked" for r in self.results)
+
+    @property
+    def correct(self) -> bool | None:
+        """True at or above the bar. False when below it even if every unchecked sentence
+        verified. None (undecided) when the answer turns on unchecked sentences."""
+        if self.correct_share >= CORRECT_SHARE_BAR:
+            return True
+        n = len(self.results)
+        if n and (self.correct_share + self.unchecked / n) >= CORRECT_SHARE_BAR:
+            return None
+        return False
 
     @property
     def criteria_met(self) -> int | None:
@@ -75,6 +87,8 @@ class Run:
     acceptance: list[acceptance.Acceptance]
     probes: list[dict] = field(default_factory=list)
     judge_pending: int = 0
+    # {criterion or entailment id: (verdicts where both orders agreed, verdicts)}
+    order_agreement: dict[str, tuple[int, int]] = field(default_factory=dict)
 
 
 def _brief_runs(snap: Snapshot, briefs: list[Brief], profs: dict) -> list[BriefRun]:
@@ -112,7 +126,8 @@ def _llm_bar2(
 
 
 def _apply_entailment(runs: list[BriefRun], verdicts: dict[str, int]) -> None:
-    """With an ACCEPTED entailment judge, a verified sentence its source does not entail fails."""
+    """With an ACCEPTED entailment judge, a sentence its source does not entail fails. For an
+    inference the judge read the premise only, so an Ask it question survives a true premise."""
     for br in runs:
         for r in br.results:
             if r.claim_id not in verdicts:
@@ -141,6 +156,7 @@ def run(client: CachedClient | None = None) -> Run:
     by_crit: dict[str, dict[str, int]] = {}
     for v in verdicts:
         by_crit.setdefault(v.criterion, {})[v.brief_id] = v.verdict
+    order = judges.order_agreement(verdicts)
     lengths = {br.brief.brief_id: float(br.words) for br in llm_runs}
     entail: dict[str, int] = {}
     claim_len: dict[str, float] = {}
@@ -148,18 +164,25 @@ def run(client: CachedClient | None = None) -> Run:
         for r in br.results:
             if not r.evidence:
                 continue
+            text = entailment.judged_text(r)
             try:
-                entail[r.claim_id] = entailment.judge(client, r.text, entailment.source_text(r))[0]
-                claim_len[r.claim_id] = float(len(r.text.split()))
+                verdict, agreed, _ = entailment.judge(client, text, entailment.source_text(r))
             except PendingRun:
                 judge_pending += 1
+                continue
+            entail[r.claim_id] = verdict
+            claim_len[r.claim_id] = float(len(text.split()))
+            k, n = order.get(acceptance.ENTAILMENT, (0, 0))
+            order[acceptance.ENTAILMENT] = (k + int(agreed), n + 1)
     acc = acceptance.accepted_judges(by_crit, lengths, entail, claim_len)
     accepted = {a.id for a in acc if a.status == "ACCEPTED"}
     if acceptance.ENTAILMENT in accepted:
         _apply_entailment(llm_runs, entail)
     _llm_bar2(llm_runs, lab.brief_labels(), by_crit, accepted)
     probes = variants.probe(snap, client)
-    return Run(snap, template_runs, llm_runs, missing, planted, fp, acc, probes, judge_pending)
+    return Run(
+        snap, template_runs, llm_runs, missing, planted, fp, acc, probes, judge_pending, order
+    )
 
 
 def main() -> int:
