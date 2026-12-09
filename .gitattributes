@@ -1,0 +1,4 @@
+# Tests compare generated files byte for byte; keep LF everywhere.
+* text=auto eol=lf
+*.parquet binary
+*.png binary

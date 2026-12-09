@@ -61,8 +61,9 @@ labels:
 sample-claims:
 	$(UV_RUN) python -m twobars.labels sample-claims $(if $(FORCE),--force,)
 
-# Optional: compare the Python stats port with the judgeaudit binary (must be on PATH).
+# Optional: compare the Python stats port with the judgeaudit binary (on PATH or
+# JUDGEAUDIT_BIN). Fails, rather than skips, when the binary is missing.
 judgeaudit-crosscheck:
-	$(UV_RUN) pytest tests/test_stats_judgeaudit.py -q
+	JUDGEAUDIT_REQUIRED=1 $(UV_RUN) pytest tests/test_stats_judgeaudit.py -q
 
 ci: lint format-check test

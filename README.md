@@ -234,6 +234,12 @@ make ci            # lint, format check, tests (offline, committed data)
 make results       # template briefs, RESULTS.md, this README's results block, exports, site
 ```
 
+GitHub CI runs the same lint, format, and test steps with `TZ=UTC`, then parses
+`site/assets/app.js` with `node --check` and fails if any step left the tree changed. Two
+tests skip there: the vendored asofkit is compared with its backcast tag only when a
+backcast checkout sits next to this one, and the judgeaudit cross-check needs its binary
+(`make judgeaudit-crosscheck` fails instead of skipping when the binary is missing).
+
 ### Filing quotes are pending
 
 The page quotes no 10-K or 10-Q text yet. www.sec.gov sends filing documents only to a

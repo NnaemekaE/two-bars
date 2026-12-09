@@ -17,6 +17,9 @@ dependencies = [
     "pydantic>=2.7",
 ]
 
+[tool.uv]
+required-version = ">=0.5.28"
+
 [tool.uv.sources]
 asofkit = { path = "vendor/asofkit" }
 
@@ -29,7 +32,9 @@ dev = [
 ]
 
 [build-system]
-requires = ["hatchling"]
+# Build backends are not in uv.lock, so the version is pinned here. vendor/asofkit is
+# vendored unmodified and keeps its own unpinned requirement.
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]

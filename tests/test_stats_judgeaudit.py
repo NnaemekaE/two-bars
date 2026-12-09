@@ -1,7 +1,8 @@
 """Optional cross-check: the Python port against the judgeaudit binary on the SYNTHETIC
 fixture. Skipped unless the binary is on PATH or JUDGEAUDIT_BIN points to it (CI skips it).
 
-Run with `make judgeaudit-crosscheck`.
+Run with `make judgeaudit-crosscheck`, which sets JUDGEAUDIT_REQUIRED=1 so a missing binary
+fails instead of passing with nothing checked.
 """
 
 from __future__ import annotations
@@ -19,10 +20,14 @@ from twobars.bar2 import stats
 FIXTURES = Path(__file__).parent / "fixtures"
 BIN = os.environ.get("JUDGEAUDIT_BIN") or shutil.which("judgeaudit")
 
-pytestmark = pytest.mark.skipif(not BIN, reason="judgeaudit binary not found")
+REQUIRED = os.environ.get("JUDGEAUDIT_REQUIRED") == "1"
+
+pytestmark = pytest.mark.skipif(not BIN and not REQUIRED, reason="judgeaudit binary not found")
 
 
 def _run(cmd: str) -> object:
+    if not BIN:
+        pytest.fail("judgeaudit binary not found: put it on PATH or set JUDGEAUDIT_BIN")
     out = subprocess.run(
         [
             str(BIN),

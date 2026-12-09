@@ -14,7 +14,9 @@ dist/
 cache/*
 !cache/llm/
 
-# A user's own CRM or filing files stay local.
+# A user's own CRM or filing files stay local, and so do keys and contact details.
 local/
+.env
+.env.*
 
 .DS_Store
