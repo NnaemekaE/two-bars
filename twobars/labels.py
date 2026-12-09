@@ -7,13 +7,18 @@ with the cited source text, an entailed yes/no, and a rationale.
 
 Both files ship as empty templates marked PENDING HUMAN LABELS. No label in this repository
 is filled in by a script or a model. One rater, disclosed, when filled.
+
+Human labels are the most expensive input, so no command here overwrites a file that holds
+any. `--force` overwrites only after writing a timestamped backup next to the file.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import datetime as dt
 import random
+import shutil
 from pathlib import Path
 
 from twobars.config import LABELS, SEED
@@ -21,6 +26,7 @@ from twobars.generate.schema import VARIANTS
 from twobars.generate.templates import SAMPLES, brief_id
 
 PENDING = "PENDING HUMAN LABELS"
+LABELED = "LABELED"
 BRIEFS_FILE = "briefs_48.csv"
 CLAIMS_FILE = "claims_50.csv"
 CRITERIA_COLUMNS = ("c2_why_now", "c3_role", "c4_next_step", "c5_stake", "c6_would_change")
@@ -34,10 +40,41 @@ CLAIM_COLUMNS = [
     "labeled_at", "status",
 ]  # fmt: skip
 YES_NO = {"yes": 1, "no": 0, "1": 1, "0": 0}
+KEY_COLUMNS = {"brief_id", "variant", "ticker", "sample", "claim_id", "text", "source_text"}
 
 
-def write_brief_template(tickers: list[str], path: Path | None = None) -> Path:
+class LabelsPresent(SystemExit):
+    """Raised instead of overwriting a label file that holds human work."""
+
+
+def labeled_rows(path: Path) -> int:
+    """Rows with any human cell filled in, or a status other than PENDING."""
+    n = 0
+    for row in read(path):
+        filled = any((v or "").strip() for k, v in row.items() if k not in KEY_COLUMNS | {"status"})
+        n += filled or (row.get("status") or "").strip() != PENDING
+    return n
+
+
+def guard(path: Path, force: bool = False) -> Path | None:
+    """Refuse to overwrite labels; with force, back the file up first and return the backup."""
+    n = labeled_rows(path) if path.exists() else 0
+    if n == 0:
+        return None
+    if not force:
+        raise LabelsPresent(
+            f"{path.name} has {n} labeled rows; not overwriting human labels. Rerun with "
+            "--force (FORCE=1 for make) to write a timestamped backup first and then overwrite."
+        )
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
+    backup = path.with_name(f"{path.stem}.backup-{stamp}{path.suffix}")
+    shutil.copy2(path, backup)
+    return backup
+
+
+def write_brief_template(tickers: list[str], path: Path | None = None, force: bool = False) -> Path:
     path = path or LABELS / BRIEFS_FILE
+    guard(path, force)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=BRIEF_COLUMNS, lineterminator="\n")
@@ -57,8 +94,9 @@ def write_brief_template(tickers: list[str], path: Path | None = None) -> Path:
     return path
 
 
-def write_claim_template(path: Path | None = None) -> Path:
+def write_claim_template(path: Path | None = None, force: bool = False) -> Path:
     path = path or LABELS / CLAIMS_FILE
+    guard(path, force)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as fh:
         csv.DictWriter(fh, fieldnames=CLAIM_COLUMNS, lineterminator="\n").writeheader()
@@ -92,7 +130,9 @@ def claim_labels(path: Path | None = None) -> dict[str, int]:
     return out
 
 
-def sample_claims(results: list, k: int = 50, path: Path | None = None) -> Path:
+def sample_claims(
+    results: list, k: int = 50, path: Path | None = None, force: bool = False
+) -> Path:
     """Write the 50-claim sample (empty labels) from checked LLM-brief claims with sources.
     The text column holds what the entailment judge reads (an inference's premise)."""
     from twobars.bar1.entailment import judged_text
@@ -103,6 +143,7 @@ def sample_claims(results: list, k: int = 50, path: Path | None = None) -> Path:
     rng = random.Random(f"{SEED}:claims_50")
     picks = sorted(rng.sample(pool, k), key=lambda r: r.claim_id)
     path = path or LABELS / CLAIMS_FILE
+    guard(path, force)
     with path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=CLAIM_COLUMNS, lineterminator="\n")
         w.writeheader()
@@ -122,6 +163,9 @@ def sample_claims(results: list, k: int = 50, path: Path | None = None) -> Path:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Label file utilities.")
     ap.add_argument("command", choices=["templates", "sample-claims"])
+    ap.add_argument(
+        "--force", action="store_true", help="overwrite labeled files after a timestamped backup"
+    )
     args = ap.parse_args()
     if args.command == "templates":
         import pandas as pd
@@ -129,7 +173,10 @@ def main() -> int:
         from twobars.config import PUBLIC
 
         tickers = list(pd.read_csv(PUBLIC / "targets.csv", dtype=str)["ticker"])
-        print(write_brief_template(tickers), write_claim_template())
+        print(
+            write_brief_template(tickers, force=args.force),
+            write_claim_template(force=args.force),
+        )
         return 0
     from twobars.bar1.check import check_brief
     from twobars.generate.variants import load_llm_briefs
@@ -137,7 +184,7 @@ def main() -> int:
 
     snap = snapshot()
     results = [r for b in load_llm_briefs() for r in check_brief(snap, b)]
-    print(sample_claims(results))
+    print(sample_claims(results, force=args.force))
     return 0
 
 

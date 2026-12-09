@@ -2,7 +2,7 @@
 UV_RUN := uv run --frozen
 
 .PHONY: sync lint format format-check test import-core snapshot briefs results site llm \
-	labels judgeaudit-crosscheck ci
+	labels sample-claims judgeaudit-crosscheck ci
 
 sync:
 	uv sync --locked
@@ -52,9 +52,14 @@ site:
 llm:
 	$(UV_RUN) python -m twobars.pipeline llm
 
-# Empty label templates (labels/briefs_48.csv) and, after `make llm`, the 50-claim sample.
+# Empty label templates (labels/briefs_48.csv). Refuses to overwrite a file that holds human
+# labels; FORCE=1 writes a timestamped backup first.
 labels:
-	$(UV_RUN) python -m twobars.labels templates
+	$(UV_RUN) python -m twobars.labels templates $(if $(FORCE),--force,)
+
+# After `make llm`: the seeded 50-claim sample for the entailment judge (labels/claims_50.csv).
+sample-claims:
+	$(UV_RUN) python -m twobars.labels sample-claims $(if $(FORCE),--force,)
 
 # Optional: compare the Python stats port with the judgeaudit binary (must be on PATH).
 judgeaudit-crosscheck:
