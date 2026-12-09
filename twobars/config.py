@@ -26,8 +26,12 @@ SNAPSHOT_AT = pd.Timestamp("2025-12-31T23:59:59Z")
 SNAPSHOT_LABEL = "December 31, 2025"
 EVENT_WINDOW_DAYS = 365  # "12 months of 8-K index"
 
-# One seed for every random step (sampling briefs, mutations, bootstrap streams).
+# One seed for the project's own random steps: template sentence choices, the mutation test,
+# and the 50-claim label sample.
 SEED = 20251231
+# The judge bootstrap uses judgeaudit's default seed, so the judgeaudit binary reproduces every
+# interval. RESULTS.md records both seeds.
+BOOTSTRAP_SEED = 1
 
 # Core data source (read at a tag, never from the producer's working tree).
 BACKCAST_TAG = "asofkit-v0.1.0"

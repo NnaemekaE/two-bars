@@ -36,8 +36,12 @@ snapshot:
 briefs:
 	ASOFKIT_OFFLINE=1 $(UV_RUN) python -m twobars.generate.templates
 
+# Refresh every generated file from committed inputs: template briefs, RESULTS.md, the README
+# block, exports/accepted_judges.json, and the site. CI fails when any of them is stale.
 results:
+	ASOFKIT_OFFLINE=1 $(UV_RUN) python -m twobars.generate.templates
 	ASOFKIT_OFFLINE=1 $(UV_RUN) python -m twobars.results
+	ASOFKIT_OFFLINE=1 $(UV_RUN) python -m twobars.report.site
 
 site:
 	ASOFKIT_OFFLINE=1 $(UV_RUN) python -m twobars.report.site

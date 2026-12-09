@@ -27,6 +27,7 @@ from twobars.bar2 import stats
 from twobars.bar2.judges import CRITERIA, JUDGE_ID, JUDGED
 from twobars.config import (
     BOOTSTRAP_RESAMPLES,
+    BOOTSTRAP_SEED,
     CONFIDENCE_LEVEL,
     EXPORTS,
     KAPPA_LOWER_BAR,
@@ -35,7 +36,6 @@ from twobars.config import (
 )
 
 MIN_ITEMS = 20
-BOOTSTRAP_SEED = 1
 ENTAILMENT = "bar1_entailment"
 SCALE_VALUE = {0: 1.0, 1: 2.0}  # judgeaudit's values for ordinal categories ["no", "yes"]
 SCALE_RANGE = 1.0
