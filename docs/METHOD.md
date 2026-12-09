@@ -47,13 +47,20 @@ people who sell should correct. DRAFT v0.1 marks rubric thresholds.
    us-gaap revenue concepts, the larger per filer), walked by closeness of revenue. Each
    candidate's SIC comes from its submissions JSON. A candidate counts only if its own
    latest annual revenue known at the snapshot (companyfacts) is inside the band too.
-   `data/public/lookalike_walk.csv` lists every candidate screened and why it was skipped.
+   `data/public/lookalike_walk.csv` lists every same-sector candidate screened (same 2-digit
+   SIC) and why it was skipped, and counts, without naming them, the candidates in the band
+   from other sectors. Lookalikes outside the core universe get their facts, 8-K items, and
+   10-K, 10-Q, and 8-K filing dates from data.sec.gov (`peer_*.parquet`).
 5. **Filing spans.** For the latest 10-K and 10-Q known at the snapshot, sections are found
    by Item headings: a line starting with "Item <n><letter>" (optionally after "Part I,")
    opens a section, the next such line closes it, and the occurrence that opens the longest
    section wins (a table of contents repeats every heading). Up to 12 sentences of 8 to 40
    words that carry numbers or names are kept per section. Pending without
    `SEC_USER_AGENT` (see `docs/VERIFICATION.md`).
+6. **Two snapshot modes.** `make snapshot` (pinned) keeps the committed targets, lookalikes,
+   and peer data and fetches only what is pending (filing documents, CEO records).
+   `make snapshot REBUILD=1` also re-derives targets and lookalikes; the frames screen is
+   not as-of, so a rebuild on a later day can choose different lookalikes.
 
 ## Sentence forms the checks parse
 

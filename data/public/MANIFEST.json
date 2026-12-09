@@ -1,7 +1,7 @@
 {
-  "built_utc": "2026-12-08T23:08:52Z",
+  "built_utc": "2026-12-09T06:17:33Z",
   "documents_note": [
-    "pending: SEC_USER_AGENT is not set. www.sec.gov refuses a User-Agent without a contact (HTTP 403); set SEC_USER_AGENT to your own name and contact and run `make snapshot`."
+    "pending: SEC_USER_AGENT is not set. www.sec.gov serves filing documents only to a User-Agent that names a person and a contact (HTTP 403 otherwise). Run SEC_USER_AGENT='Your Name you@example.org' make snapshot && make results."
   ],
   "documents_status": [
     "pending"
@@ -17,11 +17,11 @@
     },
     "documents.csv": {
       "rows": 16,
-      "sha256": "3338e08c45418909daee82ddca450a9e1ac282a13f492df11a6df8a6bbfb88e1"
+      "sha256": "3d8150ccea99974c0ad05821b0ad9676d00b5e92c80c6143fbcae572a47ee6c8"
     },
     "lookalike_walk.csv": {
-      "rows": 2193,
-      "sha256": "c97cafa5cae332eb038a4622354d97cef2c1776fdb7b2bf2d7ffade67bd6f11d"
+      "rows": 115,
+      "sha256": "b8941937fdad731e948a606052000b7bf568eb998d4b217190a134f6d6e0a6ba"
     },
     "lookalikes.csv": {
       "rows": 32,
@@ -43,6 +43,10 @@
       "rows": 4423,
       "sha256": "a493e4dd28e7cabf44ed09901d9fafc116498fd966756c08df564bbff9c01296"
     },
+    "peer_filings.parquet": {
+      "rows": 1276,
+      "sha256": "d27d63898144d853315811cf1218247344aab38cc5eed95f2ffb167a0dd7c014"
+    },
     "spans.parquet": {
       "rows": 0,
       "sha256": "89ca1ea5d87dd97bea7d5a97f9b9215b78f37068ed2797994687d32a6dad78e1"
@@ -53,9 +57,11 @@
     }
   },
   "generated_by": "make snapshot (python -m twobars.snapshot.build)",
+  "last_run": "rebuild",
+  "last_run_utc": "2026-12-09T06:17:33Z",
   "officers_note": "pending: WIKIDATA_USER_AGENT is not set. Wikimedia's robot policy refuses a User-Agent without contact information (HTTP 403); set WIKIDATA_USER_AGENT to 'two-bars/0.1 (<your contact>)' and run `make snapshot`.",
   "officers_status": "pending",
-  "sec_requests_this_run": 3,
+  "sec_requests_last_run": 0,
   "snapshot_at": "2025-12-31T23:59:59+00:00",
   "sources": {
     "companyfacts": "https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json",

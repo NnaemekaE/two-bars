@@ -35,7 +35,7 @@ class CompanySnapshot:
     calendar: FiscalCalendar
     events: pd.DataFrame  # 8-K item rows filed in the 12-month window (briefs, anchors)
     events_all: pd.DataFrame  # every 8-K item row known at the snapshot (event checks)
-    filings: pd.DataFrame  # filings known at the snapshot (targets only)
+    filings: pd.DataFrame  # filings known at the snapshot (core companies and fetched peers)
     officers: pd.DataFrame
     spans: pd.DataFrame
     former_names: list[str] = field(default_factory=list)
@@ -113,6 +113,9 @@ def load_snapshot(
     officers = pd.read_parquet(public / "officers.parquet")
     spans = pd.read_parquet(public / "spans.parquet")
     filings = pd.read_parquet(core / "filings.parquet")
+    peer_filings = public / "peer_filings.parquet"
+    if peer_filings.exists():
+        filings = pd.concat([filings, pd.read_parquet(peer_filings)], ignore_index=True)
     filings = filings[filings["known_at"] <= at]
     universe = pd.read_csv(core / "universe.csv", dtype=str, keep_default_na=False)
     sector_of = dict(zip("cik:" + universe["cik"], universe["sector_bucket"], strict=True))

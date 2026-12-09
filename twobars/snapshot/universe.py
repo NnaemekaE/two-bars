@@ -12,12 +12,15 @@ Rule (deterministic, from committed data only):
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 import pandas as pd
 
 from twobars import core
 from twobars.config import (
     EVENT_WINDOW_DAYS,
-    EXCLUDED_COMPANIES,
+    EXCLUDE_FILE_ENV,
     SECTORS_IN_SNAPSHOT,
     SNAPSHOT_AT,
     TARGETS_PER_SECTOR,
@@ -51,9 +54,18 @@ def filings_in_window(events: pd.DataFrame) -> pd.Series:
     return w.groupby("entity_id")["accession"].nunique()
 
 
+def excluded_names() -> tuple[str, ...]:
+    """Names from the local file named by TWOBARS_EXCLUDE_FILE, or none."""
+    path = os.environ.get(EXCLUDE_FILE_ENV, "").strip()
+    if not path:
+        return ()
+    lines = Path(path).read_text("utf-8").splitlines()
+    return tuple(s.strip() for s in lines if s.strip() and not s.lstrip().startswith("#"))
+
+
 def is_excluded(name: str) -> bool:
-    low = name.lower()
-    return any(x.lower() in low for x in EXCLUDED_COMPANIES)
+    low = (name or "").lower()
+    return any(x.lower() in low for x in excluded_names())
 
 
 def select_targets(

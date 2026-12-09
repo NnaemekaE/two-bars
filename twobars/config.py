@@ -42,9 +42,10 @@ BACKCAST_TAG = "asofkit-v0.1.0"
 BACKCAST_REPO_ENV = "BACKCAST_REPO"
 BACKCAST_DEFAULT = REPO.parent / "backcast"
 
-# Company names that never appear in a demo universe or a lookalike set. The list is kept
-# outside the repository; an empty tuple excludes nothing.
-EXCLUDED_COMPANIES: tuple[str, ...] = ()
+# Company names that must never appear in a demo universe or a lookalike set are read from a
+# local, untracked file named by this variable (one name per line). Without it nothing is
+# excluded by name; the lookalike walk still names only same-sector candidates.
+EXCLUDE_FILE_ENV = "TWOBARS_EXCLUDE_FILE"
 
 TARGETS_PER_SECTOR = 4
 SECTORS_IN_SNAPSHOT = 2

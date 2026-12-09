@@ -141,8 +141,9 @@ def _apply_entailment(runs: list[BriefRun], verdicts: dict[str, int]) -> None:
         verbs.assign(br.results, [br.brief.company])
 
 
-def run(client: CachedClient | None = None) -> Run:
-    snap = snapshot()
+def run(client: CachedClient | None = None, snap: Snapshot | None = None) -> Run:
+    """One offline run. `snap` defaults to the committed snapshot (data/public)."""
+    snap = snap or snapshot()
     client = client or CachedClient()
     profs = anchors.profiles(snap)
     tpl_briefs = templates.load()

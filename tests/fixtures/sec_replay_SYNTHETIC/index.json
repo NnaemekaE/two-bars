@@ -1,0 +1,21 @@
+{
+  "note": "SYNTHETIC FIXTURE: recorded responses served for www.sec.gov filing documents in tests. Every URL maps to an invented document; no company wrote any of it.",
+  "responses": {
+    "https://www.sec.gov/Archives/edgar/data/18230/000001823025000008/cat-20241231.htm": "10-K.html",
+    "https://www.sec.gov/Archives/edgar/data/18230/000001823025000048/cat-20250930.htm": "10-Q.html",
+    "https://www.sec.gov/Archives/edgar/data/2488/000000248825000012/amd-20241228.htm": "10-K.html",
+    "https://www.sec.gov/Archives/edgar/data/2488/000000248825000166/amd-20250927.htm": "10-Q.html",
+    "https://www.sec.gov/Archives/edgar/data/32604/000003260425000076/emr-20250630.htm": "10-Q.html",
+    "https://www.sec.gov/Archives/edgar/data/32604/000003260425000087/emr-20250930.htm": "10-K.html",
+    "https://www.sec.gov/Archives/edgar/data/50863/000005086325000009/intc-20241228.htm": "10-K.html",
+    "https://www.sec.gov/Archives/edgar/data/50863/000005086325000179/intc-20250927.htm": "10-Q.html",
+    "https://www.sec.gov/Archives/edgar/data/6281/000000628125000144/adi-20250802.htm": "10-Q.html",
+    "https://www.sec.gov/Archives/edgar/data/6281/000000628125000153/adi-20251101.htm": "10-K.html",
+    "https://www.sec.gov/Archives/edgar/data/66740/000006674025000006/mmm-20241231.htm": "10-K.html",
+    "https://www.sec.gov/Archives/edgar/data/66740/000006674025000089/mmm-20250930.htm": "10-Q.html",
+    "https://www.sec.gov/Archives/edgar/data/723125/000072312525000028/mu-20250828.htm": "10-K.html",
+    "https://www.sec.gov/Archives/edgar/data/723125/000072312525000046/mu-20251127.htm": "10-Q.html",
+    "https://www.sec.gov/Archives/edgar/data/773840/000077384025000010/hon-20241231.htm": "10-K.html",
+    "https://www.sec.gov/Archives/edgar/data/773840/000077384025000105/hon-20250930.htm": "10-Q.html"
+  }
+}

@@ -30,7 +30,7 @@ import-core:
 # requests per second, every response cached under cache/). Set SEC_USER_AGENT and
 # WIKIDATA_USER_AGENT to your own name and contact to fetch filing text and CEO records.
 snapshot:
-	$(UV_RUN) python -m twobars.snapshot.build $(if $(REFRESH),--refresh,)
+	$(UV_RUN) python -m twobars.snapshot.build $(if $(REFRESH),--refresh,) $(if $(REBUILD),--rebuild,)
 
 # Deterministic template briefs (ILLUSTRATIVE, not model output).
 briefs:

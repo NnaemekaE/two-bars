@@ -55,3 +55,26 @@ def test_pending_sources_are_empty_not_invented() -> None:
     assert pd.read_parquet(PUBLIC / "spans.parquet").empty
     docs = pd.read_csv(PUBLIC / "documents.csv", dtype=str)
     assert len(docs) == 16 and set(docs["status"]) == {"pending"}
+
+
+def test_every_lookalike_has_filing_dates_for_anchors(snap) -> None:
+    """Fetched lookalikes carry their own 10-K and 10-Q filings (peer_filings.parquet), so a
+    target's filing-date anchors can collide with a lookalike's as they should."""
+    for t in snap.targets:
+        for e in snap.lookalikes[t]:
+            forms = set(snap.companies[e].filings["form"])
+            assert {"10-K", "10-Q"} <= forms, e
+            assert (snap.companies[e].filings["known_at"] <= snap.at).all()
+
+
+def test_snapshot_errors_name_the_fix(monkeypatch, capsys) -> None:
+    from asofkit.edgar import OfflineCacheMiss
+    from twobars.snapshot import build
+
+    def offline(**kw):
+        raise OfflineCacheMiss("offline and not cached: https://data.sec.gov/example")
+
+    monkeypatch.setattr(build, "build", offline)
+    monkeypatch.setattr("sys.argv", ["build", "--rebuild"])
+    assert build.main() == 2
+    assert "unset ASOFKIT_OFFLINE" in capsys.readouterr().err

@@ -58,6 +58,11 @@ TOOLS = (
     "anthropic",
 )  # fmt: skip
 STATUS_ORDER = ("verified", "stale", "failed", "unchecked")
+SPANS_PENDING = (
+    "pending: www.sec.gov sends filing documents only to a program whose User-Agent names a "
+    "person and a contact; run `SEC_USER_AGENT='Your Name you@example.org' make snapshot && "
+    "make results`"
+)
 STATUS_HEAD = (
     "| Variant | Briefs | Sentences | Verified | of which inferences | Stale | Failed a check "
     "| No receipt | Unchecked |"
@@ -134,10 +139,10 @@ def _by_variant(runs: list[BriefRun]) -> dict[str, list[BriefRun]]:
     return {v: [r for r in runs if r.brief.variant == v] for v in VARIANTS}
 
 
-def snapshot_lines(r: Run) -> list[str]:
-    targets = pd.read_csv(PUBLIC / "targets.csv", dtype=str)
-    looks = pd.read_csv(PUBLIC / "lookalikes.csv", dtype=str)
-    manifest = json.loads((PUBLIC / "MANIFEST.json").read_text("utf-8"))
+def snapshot_lines(r: Run, public: Path = PUBLIC) -> list[str]:
+    targets = pd.read_csv(public / "targets.csv", dtype=str)
+    looks = pd.read_csv(public / "lookalikes.csv", dtype=str)
+    manifest = json.loads((public / "MANIFEST.json").read_text("utf-8"))
     sectors = ", ".join(
         f"{s}: {', '.join(sorted(g['ticker']))}" for s, g in targets.groupby("sector_bucket")
     )
@@ -147,11 +152,7 @@ def snapshot_lines(r: Run) -> list[str]:
     events = sum(len(c.events) for c in tcos)
     spans = manifest["files"]["spans.parquet"]["rows"]
     officers = manifest["files"]["officers.parquet"]["rows"]
-    span_note = (
-        f"{spans}"
-        if spans
-        else "0 (pending: www.sec.gov needs SEC_USER_AGENT with a contact; see docs)"
-    )
+    span_note = f"{spans}" if spans else f"0 ({SPANS_PENDING})"
     off_note = (
         f"{officers}"
         if officers
@@ -414,10 +415,10 @@ def judge_lines(r: Run) -> list[str]:
     return lines
 
 
-def results_block(r: Run | None = None) -> str:
+def results_block(r: Run | None = None, public: Path = PUBLIC) -> str:
     r = r or run()
     lines = (
-        snapshot_lines(r)
+        snapshot_lines(r, public)
         + bar1_lines(r)
         + mutation_lines(r)
         + bar2_lines(r)

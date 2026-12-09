@@ -49,7 +49,13 @@ def _git(repo: Path, *args: str) -> bytes:
 def import_core(repo: Path | None = None, dest: Path = CORE, tag: str = BACKCAST_TAG) -> dict:
     """Copy backcast's public data at `tag` into `dest` and stamp provenance."""
     repo = Path(repo or os.environ.get(BACKCAST_REPO_ENV) or BACKCAST_DEFAULT)
-    sha = _git(repo, "rev-list", "-n1", tag).decode().strip()
+    try:
+        sha = _git(repo, "rev-list", "-n1", tag).decode().strip()
+    except (subprocess.CalledProcessError, FileNotFoundError) as exc:
+        raise SystemExit(
+            f"make import-core: no backcast checkout with tag {tag} at {repo.name or repo}. "
+            f"Set {BACKCAST_REPO_ENV} to a backcast checkout (default: ../backcast)."
+        ) from exc
     archive = _git(repo, "archive", tag, "data/public")
     files: dict[str, bytes] = {}
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:

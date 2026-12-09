@@ -168,10 +168,20 @@ def build(r: Run | None = None, out: Path = SITE, repo: Path = REPO) -> list[Pat
         else "pending run (`make llm`); none is shown or summarized here."
     )
     total = verbs.counts([x for br in r.template + r.llm for x in br.results])
+    spans = sum(len(r.snap.companies[e].spans) for e in r.snap.targets)
+    spans_note = (
+        f"{spans} short spans (at most 40 words each) from the latest 10-K and 10-Q."
+        if spans
+        else "pending. www.sec.gov sends filing documents only to a program whose User-Agent "
+        "names a person and a contact, and this repository ships no one's contact. Receipts show "
+        "the XBRL fact or the 8-K item instead. To fetch them: SEC_USER_AGENT='Your Name "
+        "you@example.org' make snapshot && make results."
+    )
     common = {
         "sha": sha,
         "as_of": SNAPSHOT_LABEL,
         "llm_note": llm_note,
+        "spans_note": spans_note,
         "tables": tables,
         "footer": "All briefs in this run: " + footer_text(total),
     }

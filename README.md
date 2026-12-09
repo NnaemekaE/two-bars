@@ -60,7 +60,7 @@ data so every check and page runs today. The LLM briefs are pending a run (`make
 | Lookalikes (4 per company) | 32: exact SIC 24, 3-digit 3, 2-digit 5 |
 | XBRL facts known at the snapshot, newest per period (8 companies) | 637 |
 | 8-K item rows in the 12 months before the snapshot (8 companies) | 282 |
-| 10-K and 10-Q spans (Items 1, 1A, 7; 10-Q MD&A) | 0 (pending: www.sec.gov needs SEC_USER_AGENT with a contact; see docs) |
+| 10-K and 10-Q spans (Items 1, 1A, 7; 10-Q MD&A) | 0 (pending: www.sec.gov sends filing documents only to a program whose User-Agent names a person and a contact; run `SEC_USER_AGENT='Your Name you@example.org' make snapshot && make results`) |
 | CEO records (Wikidata) | 0 (pending: Wikidata needs WIKIDATA_USER_AGENT with a contact; see docs) |
 
 ### Bar 1 on template briefs (checks MEASURED; briefs ILLUSTRATIVE)
@@ -109,8 +109,8 @@ Anchors per 100 words that match the company and none of its four lookalikes; th
 | Variant | Mean density | Briefs at or above the bar | Anchors | Lookalike collisions |
 |---|---|---|---|---|
 | Name only | 0.00 | 0 of 16 | 0 | 0 |
-| Grounded | 4.57 | 16 of 16 | 120 | 84 |
-| Grounded plus specificity | 3.80 | 16 of 16 | 195 | 150 |
+| Grounded | 4.50 | 16 of 16 | 118 | 86 |
+| Grounded plus specificity | 3.70 | 16 of 16 | 190 | 155 |
 
 ### Bar 2 criteria 2 to 6 on template briefs (known by construction, not hand-annotated)
 
@@ -169,11 +169,11 @@ pending human labels: 30 LLM briefs are to be hand-audited and reported apart fr
   and reported apart (pending human labels).
 - One rater. Before claiming human agreement, two or more sales leaders should label 40
   briefs each.
-- Filing text (10-K Items 1, 1A, 7 and 10-Q MD&A) is fetched only with a declared
-  User-Agent that carries a contact (`SEC_USER_AGENT`). Without it the span checks and
-  span-based anchors are pending. CEO records from Wikidata need `WIKIDATA_USER_AGENT` the
-  same way; the departed-executive mutation is pending until then. See
-  `docs/VERIFICATION.md`.
+- Filing text (10-K Items 1, 1A, 7 and 10-Q MD&A) is pending: it is fetched only with a
+  User-Agent that names a person and a contact (see "Filing quotes are pending" below).
+  Until then the span checks and span-based anchors are pending. CEO records from Wikidata
+  need `WIKIDATA_USER_AGENT` the same way; the departed-executive mutation is pending until
+  then. See `docs/VERIFICATION.md`.
 - Wikidata statements carry no publication time, so person checks are not as-of safe.
 
 ## Method
@@ -195,8 +195,10 @@ pending human labels: 30 LLM briefs are to be hand-audited and reported apart fr
    tolerance); freshness against an SLA per claim type; events and absence claims against
    the 8-K index as of the snapshot; citations must be filings public at the snapshot that
    report the fact. One judge check (entailment) is pending a run and labels.
-4. **Mutation test**: six defect types, ten planted each; recall per type and the
-   false-positive rate on clean briefs.
+4. **Mutation test**: ten defect types, up to ten distinct mutants each, including a wrong
+   second figure, an appended unsupported clause, an inference labeled as a fact, and a
+   made-up sentence carrying a real quote; recall per type and the false-positive rate on
+   clean briefs, each over distinct sentences.
 5. **Verbs** (`twobars/verbs.py`): Say it, Show the math, Ask it, Check first, Cut. The
    "Ask it" rewrite drops the hedge and turns the conclusion into a question, keeping the
    verified premise as the lead-in. Phone budget: three "Say it" lines lead; at most three
@@ -213,22 +215,44 @@ pending human labels: 30 LLM briefs are to be hand-audited and reported apart fr
 
 ## Reproduce
 
-Requires uv 0.5 or later; Python 3.12 is installed by uv.
+Requires uv 0.5.28 or later; Python 3.12 is installed by uv.
 
 ```
 make sync          # locked environment
 make ci            # lint, format check, tests (offline, committed data)
-make results       # RESULTS.md, this README's results block, exports/accepted_judges.json
-make site          # site/index.html and site/brief/<TICKER>.html
+make results       # template briefs, RESULTS.md, this README's results block, exports, site
 ```
 
-Rebuild the data (network, polite, cached):
+### Filing quotes are pending
+
+The page quotes no 10-K or 10-Q text yet. www.sec.gov sends filing documents only to a
+program whose User-Agent names a person and a contact, and this repository ships no one's
+contact. Until someone runs the command below, receipts show the XBRL fact or the 8-K item,
+and checks that need filing text say "pending". To fetch the latest 10-K and 10-Q of the
+eight companies and refresh every number, use your own name and contact:
 
 ```
-make import-core   # backcast's public data at tag asofkit-v0.1.0 (git archive of the tag)
-make snapshot      # lookalikes, peer facts; filing spans and CEO records need declared UAs
-make briefs        # deterministic template briefs
+SEC_USER_AGENT='Your Name you@example.org' make snapshot && make results
 ```
+
+`make snapshot` keeps the committed companies, lookalikes, and peer data and fetches only
+the 16 filing documents (at most 2 requests per second, cached under `cache/sec/`). It keeps
+short spans of at most 40 words, never full text. `make results` then rebuilds the results,
+this README's block, and the site. Without `SEC_USER_AGENT` no request is sent, and the
+snapshot says why. `tests/test_snapshot_documents.py` runs this path end to end against
+recorded SYNTHETIC documents. CEO records work the same way with `WIKIDATA_USER_AGENT`.
+
+### Rebuild the data from scratch (network)
+
+```
+BACKCAST_REPO=/path/to/backcast make import-core   # core data at tag asofkit-v0.1.0
+make snapshot REBUILD=1                            # also re-derive targets and lookalikes
+```
+
+backcast is a separate repository that produces the core data; `make import-core` reads it
+at the tag from `BACKCAST_REPO` (default `../backcast`). A rebuild reflects SEC data on the day
+it runs (the frames revenue screen is not as-of), so it can choose different lookalikes than
+the committed build; `data/public/MANIFEST.json` records when the committed build ran.
 
 Model run (costs money; never run in CI):
 
@@ -259,9 +283,10 @@ twobars/llm/        client.py (Anthropic and OpenAI-compatible providers, JSONL 
 twobars/verbs.py    twobars/results.py    twobars/report/site.py
 labels/             briefs_48.csv claims_50.csv (PENDING HUMAN LABELS)
 data/core/          backcast public data at the asofkit tag (with PROVENANCE.json)
-data/public/        two-bars derived data (targets, lookalikes, peer facts, spans)
+data/public/        two-bars derived data (targets, lookalikes, peer data, spans)
 data/briefs/        template_briefs_ILLUSTRATIVE.jsonl
 exports/            accepted_judges.json
 site/               static pages
-tests/              offline tests; fixtures/ holds the SYNTHETIC judgeaudit ratings
+tests/              offline tests; fixtures/ holds the SYNTHETIC judgeaudit ratings and
+                    recorded SYNTHETIC SEC documents
 ```

@@ -14,10 +14,11 @@
     <span class="label">ILLUSTRATIVE</span>: the briefs on this page are deterministic templates
     written from public SEC data, not model output.
     <span class="label">MEASURED</span>: every check, verb, and count comes from
-    <code>make results</code> at commit <code>884c19ce68509eebde444a748432f3cb2b4d8410-dirty</code>.
+    <code>make results</code> at commit <code>b1f9dea6d52f5fbdde32b83d0641bc1d5815ae44-dirty</code>.
     <span class="label">DRAFT v0.1</span>: the rubric has one rater, and its labels are pending.
     <span class="label">NOT A CLAIM</span> about any company's prospects.
     LLM briefs: pending run (`make llm`); none is shown or summarized here.
+    <br>10-K and 10-Q quotes: pending. www.sec.gov sends filing documents only to a program whose User-Agent names a person and a contact, and this repository ships no one&#39;s contact. Receipts show the XBRL fact or the 8-K item instead. To fetch them: SEC_USER_AGENT=&#39;Your Name you@example.org&#39; make snapshot &amp;&amp; make results.
   </div>
 </header>
 <main>
@@ -741,7 +742,7 @@
 <tr><td>Lookalikes (4 per company)</td><td>32: exact SIC 24, 3-digit 3, 2-digit 5</td></tr>
 <tr><td>XBRL facts known at the snapshot, newest per period (8 companies)</td><td>637</td></tr>
 <tr><td>8-K item rows in the 12 months before the snapshot (8 companies)</td><td>282</td></tr>
-<tr><td>10-K and 10-Q spans (Items 1, 1A, 7; 10-Q MD&amp;A)</td><td>0 (pending: www.sec.gov needs SEC_USER_AGENT with a contact; see docs)</td></tr>
+<tr><td>10-K and 10-Q spans (Items 1, 1A, 7; 10-Q MD&amp;A)</td><td>0 (pending: www.sec.gov sends filing documents only to a program whose User-Agent names a person and a contact; run <code>SEC_USER_AGENT=&#x27;Your Name you@example.org&#x27; make snapshot &amp;&amp; make results</code>)</td></tr>
 <tr><td>CEO records (Wikidata)</td><td>0 (pending: Wikidata needs WIKIDATA_USER_AGENT with a contact; see docs)</td></tr>
 </table>
 <h3>Bar 1 on template briefs (checks MEASURED; briefs ILLUSTRATIVE)</h3>
@@ -781,8 +782,8 @@
 <table>
 <tr><th>Variant</th><th>Mean density</th><th>Briefs at or above the bar</th><th>Anchors</th><th>Lookalike collisions</th></tr>
 <tr><td>Name only</td><td>0.00</td><td>0 of 16</td><td>0</td><td>0</td></tr>
-<tr><td>Grounded</td><td>4.57</td><td>16 of 16</td><td>120</td><td>84</td></tr>
-<tr><td>Grounded plus specificity</td><td>3.80</td><td>16 of 16</td><td>195</td><td>150</td></tr>
+<tr><td>Grounded</td><td>4.50</td><td>16 of 16</td><td>118</td><td>86</td></tr>
+<tr><td>Grounded plus specificity</td><td>3.70</td><td>16 of 16</td><td>190</td><td>155</td></tr>
 </table>
 <h3>Bar 2 criteria 2 to 6 on template briefs (known by construction, not hand-annotated)</h3>
 <p>A template fills a next-step field only when its rule produced one, so these values are known from the generator. They are not human labels and never enter judge acceptance.</p>
