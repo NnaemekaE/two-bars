@@ -51,7 +51,8 @@ def frame_revenue(client: EdgarClient) -> pd.DataFrame:
                 {"cik": str(d["cik"]).zfill(10), "name": d["entityName"], "revenue": d["val"]}
             )
     df = pd.DataFrame(rows)
-    df = df.sort_values(["cik", "revenue"]).groupby("cik", as_index=False).last()
+    df = df.sort_values(["cik", "revenue", "name"], kind="stable")
+    df = df.groupby("cik", as_index=False).last()
     return df[df["revenue"] > 0].reset_index(drop=True)
 
 
@@ -69,7 +70,7 @@ def latest_annual_revenue(facts: pd.DataFrame, entity_id: str) -> float | None:
     ]
     if f.empty:
         return None
-    f = f.sort_values(["period_end", "known_at"])
+    f = f.sort_values(["period_end", "known_at", "accession", "method", "value"], kind="stable")
     return float(f["value"].iloc[-1])
 
 
@@ -145,7 +146,7 @@ def choose_lookalikes(
     band["ratio"] = band["revenue"] / target_revenue
     band = band[band["ratio"].map(in_band)]
     band["dist"] = band["ratio"].map(lambda r: abs(math.log(r)))
-    band = band.sort_values(["dist", "cik"])
+    band = band.sort_values(["dist", "cik"], kind="stable")
     walked: list[Candidate] = []
 
     def check(c: Candidate) -> bool:

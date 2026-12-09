@@ -151,7 +151,7 @@ def departed_executive(c: CompanySnapshot, brief: Brief) -> Claim | None:
     ended = o[o["end"].notna() & (o["end"].astype(str) <= SNAPSHOT_AT.date().isoformat())]
     if ended.empty:
         return None
-    r = ended.sort_values("end").iloc[-1]
+    r = ended.sort_values(["end", "person"], kind="stable").iloc[-1]
     return Claim(
         claim_id=f"{brief.brief_id}-m-exec",
         text=f"{r['person']} is chief executive officer.",

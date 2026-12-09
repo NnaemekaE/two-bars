@@ -169,14 +169,16 @@ def fact_sheet(c: CompanySnapshot) -> str:
                     f"{float(r['value']):,.0f} USD | accession {r['accession']} | "
                     f"section XBRL {xbrl.concept_of(r['method'])}"
                 )
-    for _, r in c.events.sort_values("known_at").iterrows():
+    events = c.events.sort_values(["known_at", "accession", "item_code"], kind="stable")
+    for _, r in events.iterrows():
         lines.append(
             f"8-K | filed {ev8k.filing_date(r).isoformat()} | Item {r['item_code']} "
             f"{ev8k.title(r['item_code'])} | accession {r['accession']} | section 8-K Item "
             f"{r['item_code']}"
         )
     for form in ("10-K", "10-Q"):
-        f = c.filings[c.filings["form"] == form].sort_values("known_at").tail(2)
+        f = c.filings[c.filings["form"] == form]
+        f = f.sort_values(["known_at", "accession"], kind="stable").tail(2)
         for _, r in f.iterrows():
             fd = pd.Timestamp(r["filing_date"]).date().isoformat()
             lines.append(f"FILING | {form} | filed {fd} | accession {r['accession']}")

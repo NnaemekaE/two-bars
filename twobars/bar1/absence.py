@@ -55,7 +55,7 @@ def check_event(company: CompanySnapshot, p: Parsed) -> tuple[list[Check], list[
                 )
             )
             continue
-        r = rows.iloc[0]
+        r = rows.sort_values(["known_at", "accession"], kind="stable").iloc[0]
         matched.add(r["accession"])
         checks.append(Check("event", True, f"8-K {r['accession']} reports Item {code} on {p.date}"))
         evidence.append(
@@ -95,7 +95,7 @@ def check_absence(company: CompanySnapshot, p: Parsed) -> tuple[list[Check], lis
                 )
             )
         else:
-            first = rows.sort_values("known_at").iloc[-1]
+            first = rows.sort_values(["known_at", "accession"], kind="stable").iloc[-1]
             checks.append(
                 Check(
                     "absence",
@@ -123,7 +123,8 @@ def check_filing_date(
     company: CompanySnapshot, p: Parsed, at: pd.Timestamp
 ) -> tuple[list[Check], list[Evidence], str | None]:
     f = company.filings
-    f = f[(f["form"] == p.form) & (f["known_at"] <= at)].sort_values("known_at")
+    f = f[(f["form"] == p.form) & (f["known_at"] <= at)]
+    f = f.sort_values(["known_at", "accession"], kind="stable")
     if f.empty:
         return [Check("filing", False, f"no {p.form} known at the snapshot")], [], None
     last = f.iloc[-1]

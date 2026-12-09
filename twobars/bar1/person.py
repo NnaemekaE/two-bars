@@ -31,7 +31,10 @@ def check_person(
     if rows.empty:
         return [Check("person", False, f"no CEO record for {name}")], []
     evidence = []
-    rows = rows.sort_values("start", ascending=False, na_position="last")
+    rows = rows.sort_values(
+        ["start", "end", "person"], ascending=[False, False, True], na_position="last",
+        kind="stable",
+    )  # fmt: skip
     for _, r in rows.iterrows():
         start, end = _date(r["start"]), _date(r["end"])
         text = (

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 
 import pytest
 
 from twobars.bar2 import construction
 from twobars.config import BRIEFS
-from twobars.generate import templates
+from twobars.generate import templates, variants
 from twobars.generate.schema import VARIANTS
 
 
@@ -75,3 +76,27 @@ def test_construction_refuses_llm_briefs(template_briefs) -> None:
     b = template_briefs[0].model_copy(update={"generator": "llm", "model_id": "m"})
     with pytest.raises(ValueError):
         construction.by_construction(b)
+
+
+def _shuffled(snap, seed: int):
+    """The same snapshot with every company's rows in a different order."""
+    companies = {}
+    for eid, c in snap.companies.items():
+        companies[eid] = dataclasses.replace(
+            c,
+            events=c.events.sample(frac=1.0, random_state=seed).reset_index(drop=True),
+            filings=c.filings.sample(frac=1.0, random_state=seed).reset_index(drop=True),
+        )
+    return dataclasses.replace(snap, companies=companies)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_briefs_and_prompts_do_not_depend_on_row_order(snap, seed) -> None:
+    """Ties (one 8-K reporting several items at the same instant) are broken by an explicit
+    rule, so the order rows arrive in never changes a brief or a prompt."""
+    shuffled = _shuffled(snap, seed)
+    a = [b.model_dump() for b in templates.build_all(snap)]
+    b = [b.model_dump() for b in templates.build_all(shuffled)]
+    assert a == b
+    for c in snap.target_snapshots():
+        assert variants.fact_sheet(c) == variants.fact_sheet(shuffled.companies[c.entity_id])

@@ -193,7 +193,8 @@ class Facts:
         )
 
     def filed(self, form: str) -> tuple[str, Cite] | None:
-        f = self.c.filings[self.c.filings["form"] == form].sort_values("known_at")
+        f = self.c.filings[self.c.filings["form"] == form]
+        f = f.sort_values(["known_at", "accession"], kind="stable")
         if f.empty:
             return None
         last = f.iloc[-1]
@@ -204,9 +205,12 @@ class Facts:
         )
 
     def events(self) -> list[dict]:
-        """Notable 8-K items, newest first: sentence, premise form, cite, item code, date."""
-        e = self.c.events
-        e = e[e["item_code"].isin(ev8k.NOTABLE_ITEMS)].sort_values("known_at", ascending=False)
+        """Notable 8-K items, newest first: sentence, premise form, cite, item code, date.
+
+        One sentence per 8-K. When an 8-K reports several notable items, the one earliest in
+        ev8k.NOTABLE_ITEMS is used (an explicit priority, never the order rows arrive in).
+        """
+        e = ev8k.ordered(self.c.events[self.c.events["item_code"].isin(ev8k.NOTABLE_ITEMS)])
         out, seen = [], set()
         for _, r in e.iterrows():
             if r["accession"] in seen:

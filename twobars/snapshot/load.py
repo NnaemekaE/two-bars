@@ -52,7 +52,7 @@ class CompanySnapshot:
 
     def periods(self, attribute: str, kind: str) -> list[Period]:
         f = self.facts[(self.facts["attribute"] == attribute) & (self.facts["kind"] == kind)]
-        return sorted({p for p in f["period"]}, key=lambda p: p.end)
+        return sorted(set(f["period"]), key=lambda p: (p.end, p.start or p.end))
 
     def latest(self, attribute: str, kind: str) -> Period | None:
         ps = self.periods(attribute, kind)

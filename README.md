@@ -103,8 +103,8 @@ Anchors per 100 words that match the company and none of its four lookalikes; th
 | Variant | Mean density | Briefs at or above the bar | Anchors | Lookalike collisions |
 |---|---|---|---|---|
 | Name only | 0.00 | 0 of 16 | 0 | 0 |
-| Grounded | 4.60 | 16 of 16 | 120 | 84 |
-| Grounded plus specificity | 3.84 | 16 of 16 | 195 | 150 |
+| Grounded | 4.57 | 16 of 16 | 120 | 84 |
+| Grounded plus specificity | 3.80 | 16 of 16 | 195 | 150 |
 
 ### Bar 2 criteria 2 to 6 on template briefs (known by construction, not hand-annotated)
 

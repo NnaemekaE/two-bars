@@ -83,7 +83,7 @@ def latest_filings(filings: pd.DataFrame, entity_id: str) -> list[pd.Series]:
     f = filings[(filings["entity_id"] == entity_id) & (filings["known_at"] <= SNAPSHOT_AT)]
     out = []
     for form in ("10-K", "10-Q"):
-        g = f[f["form"] == form].sort_values("known_at")
+        g = f[f["form"] == form].sort_values(["known_at", "accession"], kind="stable")
         if not g.empty:
             out.append(g.iloc[-1])
     return out

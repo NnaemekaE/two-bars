@@ -78,7 +78,7 @@ def select_targets(
     picks = []
     for sector in chosen:
         g = u[u["sector_bucket"] == sector].sort_values(
-            ["filings_8k_window", "ticker"], ascending=[False, True]
+            ["filings_8k_window", "ticker"], ascending=[False, True], kind="stable"
         )
         picks.append(g.head(TARGETS_PER_SECTOR))
     out = pd.concat(picks, ignore_index=True)

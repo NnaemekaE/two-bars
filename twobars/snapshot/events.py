@@ -37,6 +37,21 @@ def filing_date(row: pd.Series) -> dt.date:
     return pd.Timestamp(row["known_at"]).tz_convert("America/New_York").date()
 
 
+def ordered(events: pd.DataFrame) -> pd.DataFrame:
+    """Newest first, then by accession, then by item priority (NOTABLE_ITEMS order, then code).
+
+    A total order with a stable sort, so ties in known_at (one 8-K reports several items)
+    never depend on how a sort algorithm breaks them.
+    """
+    rank = {c: i for i, c in enumerate(NOTABLE_ITEMS)}
+    e = events.assign(
+        _neg=-events["known_at"].astype("int64"),
+        _rank=events["item_code"].map(lambda c: rank.get(c, len(rank))),
+    )
+    e = e.sort_values(["_neg", "accession", "_rank", "item_code"], kind="stable")
+    return e.drop(columns=["_neg", "_rank"])
+
+
 def items_on(events: pd.DataFrame, code: str) -> pd.DataFrame:
     return events[events["item_code"] == code]
 

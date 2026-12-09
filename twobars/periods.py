@@ -87,7 +87,7 @@ class FiscalCalendar:
     def __init__(self, periods: list[tuple[dt.date | None, dt.date]]) -> None:
         annual = sorted(
             {(s, e) for s, e in periods if s is not None and duration_kind(s, e) == "annual"},
-            key=lambda p: p[1],
+            key=lambda p: (p[1], p[0]),
         )
         self.annual: list[tuple[dt.date, dt.date]] = annual  # type: ignore[assignment]
 
