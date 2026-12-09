@@ -7,7 +7,8 @@ All code in this repository is under the MIT License (`LICENSE`).
 - `vendor/asofkit/` is vendored unmodified from backcast at tag `asofkit-v0.1.0` (MIT).
   Provenance: `vendor/asofkit/VENDORED.md`.
 - `twobars/bar2/stats.py` is a Python port of judgeaudit's agreement, bootstrap, and bias
-  statistics (judgeaudit is dual-licensed MIT OR Apache-2.0; used under MIT). The file
+  statistics (judgeaudit is the author's own tool, dual-licensed MIT OR Apache-2.0, and not
+  public yet; used under MIT). The file
   header names the source files and the commit.
 
 ## U.S. Securities and Exchange Commission, EDGAR
@@ -86,11 +87,15 @@ Runtime dependencies are permissively licensed: anthropic (Apache-2.0), beautifu
 (BSD-3-Clause, pulled in by anthropic), h11 (MIT), anyio (MIT), idna (BSD-3-Clause), jinja2
 (BSD-3-Clause), markupsafe (BSD-3-Clause), numpy (BSD-3-Clause and permissive bundled
 licenses), pandas (BSD-3-Clause), pyarrow (Apache-2.0), pydantic and pydantic-core (MIT),
-jiter (MIT), docstring-parser (MIT), opentelemetry-api (Apache-2.0), truststore (MIT),
+annotated-types and typing-inspection (MIT, pulled in by pydantic), sniffio (MIT OR
+Apache-2.0, pulled in by anthropic), jiter (MIT), docstring-parser (MIT),
+opentelemetry-api (Apache-2.0), truststore (MIT),
 duckdb (MIT, via asofkit), python-dateutil (BSD-3-Clause), tzdata (Apache-2.0),
 typing-extensions (PSF-2.0). certifi (MPL-2.0, weak copyleft) is used unmodified as a
 transitive dependency of httpx. HTML parsing uses Beautiful Soup with Python's built-in
-`html.parser` backend (no lxml).
+`html.parser` backend (no lxml). httpx2-jsfetch is required by anthropic only on
+Emscripten and is never installed here. `tests/test_licenses.py` checks this list against
+the runtime closure in `uv.lock`.
 
 Development-only tools: pytest (MIT), ruff (MIT), jsonschema (MIT), and Hypothesis (MPL-2.0,
 used unmodified for property tests and never shipped).

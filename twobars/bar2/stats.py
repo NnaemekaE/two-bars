@@ -3,7 +3,9 @@
 Source: judgeaudit (Rust CLI), files src/stats/agreement.rs, src/stats/bootstrap.rs,
 src/stats/descriptive.rs, src/stats/correlation.rs, src/bias.rs, and src/gate.rs at commit
 2af819bde9090492362f85899761fd302a044474. judgeaudit is dual-licensed MIT OR Apache-2.0,
-Copyright (c) 2026 Nnaemeka Stanley Egbuhuzor; this port is used under the MIT terms.
+Copyright (c) 2026 Nnaemeka Egbuhuzor; this port is used under the MIT terms. judgeaudit
+is not public yet: the golden values in tests/test_stats.py were captured from its binary on
+2026-12-08 and are fixed there, so the port is checked without it.
 
 The port keeps judgeaudit's numerics so the two agree to the last bit on the same input:
 - ChaCha20 random stream seeded like rand_core's `seed_from_u64` (PCG32 key fill), 64-bit

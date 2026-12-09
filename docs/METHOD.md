@@ -181,10 +181,11 @@ only, since the conclusion goes beyond the source by design and is asked, not st
 criterion, kappa and its interval, the leniency and verbosity checks, and how often the two
 orders gave the same answer.
 
-The port matches the judgeaudit binary bit for bit on a SYNTHETIC fixture
-(`tests/fixtures/judgeaudit_SYNTHETIC_ratings.csv`, 40 items). `tests/test_stats.py` holds
-the binary's outputs as golden values; `make judgeaudit-crosscheck` reruns the binary when
-it is on PATH.
+judgeaudit is not public yet. On 2026-12-08 the port matched its binary bit for bit on a
+SYNTHETIC fixture (`tests/fixtures/judgeaudit_SYNTHETIC_ratings.csv`, 40 items). Those
+binary outputs are fixed as golden values in `tests/test_stats.py`, which CI runs, so a
+reader can check the port without the binary. `make judgeaudit-crosscheck` reruns the
+binary for anyone who has it.
 
 ## Bar 2 criteria 2 to 6, and the quadrant
 

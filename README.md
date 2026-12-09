@@ -26,9 +26,10 @@ lacks. The specific brief, written to fill every field, is one click away.
   (correct but stale, or no rule covers it), **Cut** (fails verification; listed under
   "what we could not stand behind"). Template briefs skip facts older than the freshness
   limit, so they never show Check first; the mutation test plants sentences that do.
-- Click a chip: the panel shows the passage behind the sentence (an XBRL fact card or an
-  8-K item caption) with the matched value highlighted, every check that ran, the
-  arithmetic for derived figures, a link to the XBRL data on data.sec.gov, and a link to
+- Click a chip: the panel shows the record behind the sentence (the figure exactly as the
+  company reported it in its SEC financial data, or the title of the 8-K event it filed)
+  with the matched value highlighted, every check that ran, the arithmetic for derived
+  figures, a link to the XBRL data on data.sec.gov, and a link to
   the filing on sec.gov. Until 10-K and 10-Q passages are fetched, the panel says so.
 - Under the brief: the recommended next step field by field (engage, owner, timeframe, why
   now, stake, what would change it) and one line per bar: correct or not, and how many of
@@ -218,8 +219,9 @@ pending human labels: 30 LLM briefs are to be hand-audited and reported apart fr
    criteria 2 to 6 by LLM judges with position swap and length control, accepted per
    criterion only if the kappa interval's lower bound clears 0.60 and leniency and
    verbosity pass. Statistics are a Python port of judgeaudit's kappa and bootstrap
-   (attribution in `twobars/bar2/stats.py`); it matches the judgeaudit binary bit for bit
-   on a SYNTHETIC fixture, and an optional test reruns the binary. For template briefs,
+   (attribution in `twobars/bar2/stats.py`). judgeaudit is not public yet; its binary's
+   outputs on a SYNTHETIC fixture, captured on 2026-12-08, are fixed as golden values that
+   the port matches bit for bit in CI. For template briefs,
    criteria 2 to 6 are known by construction (`twobars/bar2/construction.py`).
 7. **Quadrant**: correct (at least 90% of sentences verified or stale) by actionable (at
    least 5 of 6 criteria), per variant.

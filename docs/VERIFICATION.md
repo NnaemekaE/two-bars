@@ -36,7 +36,7 @@ and reality disagreed. Where they disagreed, the build follows reality and says 
 
 | Fact | Finding | Source | Effect |
 |---|---|---|---|
-| The Python port reproduces judgeaudit | On the 40-item SYNTHETIC fixture, kappa (0.75), leniency, and verbosity, with their 2000-resample intervals, equal the binary's JSON output to the last bit | `judgeaudit agreement` and `judgeaudit bias` at commit 2af819bde909, run 2026-12-08 | Golden values live in `tests/test_stats.py`; `tests/test_stats_judgeaudit.py` reruns the binary when present (skipped in CI) |
+| The Python port reproduces judgeaudit | On the 40-item SYNTHETIC fixture, kappa (0.75), leniency, and verbosity, with their 2000-resample intervals, equal the binary's JSON output to the last bit | `judgeaudit agreement` and `judgeaudit bias` at commit 2af819bde909, run 2026-12-08 | judgeaudit is not public yet. Golden values live in `tests/test_stats.py` and run in CI; `tests/test_stats_judgeaudit.py` reruns the binary when present (skipped in CI) |
 | judgeaudit reads extra CSV columns | Adding `is_synthetic` to the ratings file leaves every output unchanged | same run | The committed fixture carries the SYNTHETIC column |
 
 ## Spec versus build
