@@ -14,7 +14,7 @@ from repo_files import REPO
 VENDOR = REPO / "vendor" / "asofkit"
 MANIFEST = REPO / "vendor" / "asofkit-v0.1.0.sha256"
 TAG = "asofkit-v0.1.0"
-TAG_COMMIT = "5f2caabe0734768d6c92637fe2fd6e74a21c20d2"
+TAG_COMMIT = "ca9af030d4763afa618c1db8c850ea2cb0f08f73"
 SKIP = {"VENDORED.md"}
 
 

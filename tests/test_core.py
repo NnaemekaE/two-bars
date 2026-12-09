@@ -18,7 +18,7 @@ def test_provenance_names_the_tag_and_commit() -> None:
     stamp = json.loads((REPO / "data" / "core" / "PROVENANCE.json").read_text("utf-8"))
     assert stamp["producer_repo"] == "backcast"
     assert stamp["producer_tag"] == BACKCAST_TAG
-    assert stamp["producer_git_sha"] == "5f2caabe0734768d6c92637fe2fd6e74a21c20d2"
+    assert stamp["producer_git_sha"] == "ca9af030d4763afa618c1db8c850ea2cb0f08f73"
     assert set(stamp["files"]) == {p for p in core.CORE_FILES}
 
 

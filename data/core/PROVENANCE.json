@@ -1,7 +1,7 @@
 {
   "producer_repo": "backcast",
   "producer_tag": "asofkit-v0.1.0",
-  "producer_git_sha": "5f2caabe0734768d6c92637fe2fd6e74a21c20d2",
+  "producer_git_sha": "ca9af030d4763afa618c1db8c850ea2cb0f08f73",
   "producer_path": "data/public",
   "files": {
     "MANIFEST.json": "2fb4e38b95d446cbdee504e1d8ac89b5137c8b47c1c41703ca9c50ed5e95ad59",
@@ -12,7 +12,7 @@
     "universe.csv": "5667821ec10a25dc04ababd28fe03d3e602e24db7ebc2913450a91bdc9624a2d",
     "xbrl_facts.parquet": "7d90f4930bdf25991f6d723314d255e1db8e0eeaede93a16421390dba8ec2a5d"
   },
-  "import_time_utc": "2026-12-08T22:57:39Z",
+  "import_time_utc": "2026-12-09T07:20:23Z",
   "command": "make import-core",
   "note": "Files are byte-for-byte copies of the producer's committed files at the tag."
 }

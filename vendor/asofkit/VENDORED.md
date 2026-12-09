@@ -5,7 +5,7 @@
 | Source repository | backcast |
 | Path in source | packages/asofkit |
 | Tag | asofkit-v0.1.0 |
-| Commit of the tag | 5f2caabe0734768d6c92637fe2fd6e74a21c20d2 |
+| Commit of the tag | ca9af030d4763afa618c1db8c850ea2cb0f08f73 |
 | How it was extracted | `git -C ../backcast archive asofkit-v0.1.0 packages/asofkit \| tar -x -C <tmp>`, then copied here |
 | Modifications | None. The code is unmodified. This file is the only addition. |
 | License | MIT (see LICENSE in this directory) |
