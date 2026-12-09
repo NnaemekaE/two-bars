@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from pathlib import Path
 
 import pandas as pd
@@ -25,6 +26,9 @@ APP_NAME = "two-bars"
 SNAPSHOT_AT = pd.Timestamp("2025-12-31T23:59:59Z")
 SNAPSHOT_LABEL = "December 31, 2025"
 EVENT_WINDOW_DAYS = 365  # "12 months of 8-K index"
+# The core 8-K index covers filings dated from this day to the snapshot; an absence claim whose
+# window starts earlier cannot be checked.
+EVENTS_COVERED_FROM = dt.date(2023, 1, 1)
 
 # One seed for the project's own random steps: template sentence choices, the mutation test,
 # and the 50-claim label sample.

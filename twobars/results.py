@@ -58,6 +58,24 @@ TOOLS = (
     "anthropic",
 )  # fmt: skip
 STATUS_ORDER = ("verified", "stale", "failed", "unchecked")
+STATUS_HEAD = (
+    "| Variant | Briefs | Sentences | Verified | of which inferences | Stale | Failed a check "
+    "| No receipt | Unchecked |"
+)
+STATUS_NOTES = [
+    'Verified counts an inference ("<premise>, so <conclusion>") by its premise; its '
+    "conclusion is not checked and becomes a question (Ask it). No receipt: an inference with no "
+    "premise from the record; nothing backs it, so it is Cut, but it is not shown to be false.",
+]
+
+
+def _status_counts(results: list) -> list[int]:
+    c = Counter(x.status for x in results)
+    inf = sum(x.status == "verified" and x.kind.startswith("inference") for x in results)
+    no_receipt = sum(x.status == "failed" and x.reason.startswith("no receipt") for x in results)
+    return [c["verified"], inf, c["stale"], c["failed"] - no_receipt, no_receipt, c["unchecked"]]
+
+
 CRITERION_TITLES = {c: f"{c[1]}. {CRITERIA[c]['name']}" for c in CRITERIA}
 
 
@@ -163,17 +181,12 @@ def bar1_lines(r: Run) -> list[str]:
         "",
         "Template briefs are deterministic text written from the snapshot, not model output.",
         "",
-        "| Variant | Briefs | Sentences | Verified | Stale | Failed | Unchecked |",
-        "|---|---|---|---|---|---|---|",
+        STATUS_HEAD,
+        "|---" * 9 + "|",
+        *_status_rows(_by_variant(r.template)),
+        "",
+        *STATUS_NOTES,
     ]
-    for v, runs in _by_variant(r.template).items():
-        c = Counter(x.status for br in runs for x in br.results)
-        n = sum(c.values())
-        lines.append(
-            f"| {VARIANT_TITLES[v]} | {len(runs)} | {n} | "
-            + " | ".join(str(c.get(s, 0)) for s in STATUS_ORDER)
-            + " |"
-        )
     lines += [
         "",
         "### Seller verbs on template briefs (MEASURED on ILLUSTRATIVE briefs)",
@@ -194,29 +207,31 @@ def mutation_lines(r: Run) -> list[str]:
     lines = [
         "### Mutation test (MEASURED)",
         "",
-        f"Ten defects per type planted in clean grounded template briefs (seed {SEED}). "
-        "Detected means the mutated sentence is not verified.",
+        f"Planted errors the checker should catch: up to {mutate.PER_TYPE} distinct mutated "
+        "sentences per type, in the clean template briefs of both grounded variants "
+        f"(seed {SEED}). A repeated sentence counts once. Caught means the mutated sentence is "
+        "not verified; an inference labeled as a fact is caught when it is asked, not said.",
         "",
-        "| Defect | Planted | Detected | Recall | 95% CI (Wilson) |",
+        "| Planted error | Planted | Caught | Recall | 95% CI (Wilson) |",
         "|---|---|---|---|---|",
     ]
     for row in mutate.recall_table(r.planted):
+        name = mutate.DEFECT_LABELS[row["defect"]]
         if row["planted"] == 0:
             lines.append(
-                f"| {row['defect']} | 0 | 0 | pending | pending: needs officer records "
-                "(WIKIDATA_USER_AGENT) |"
+                f"| {name} | 0 | 0 | pending | pending: needs CEO records (WIKIDATA_USER_AGENT) |"
             )
             continue
         lines.append(
-            f"| {row['defect']} | {row['planted']} | {row['detected']} | {f2(row['recall'])} | "
+            f"| {name} | {row['planted']} | {row['detected']} | {f2(row['recall'])} | "
             f"[{f2(row['ci_low'])}, {f2(row['ci_high'])}] |"
         )
     fp = r.false_positives
     lines += [
         "",
         f"False positives on clean template briefs: {fp['flagged']} of {fp['clean_claims']} "
-        f"factual sentences flagged (rate {f2(fp['rate'])}, 95% CI [{f2(fp['ci'][0])}, "
-        f"{f2(fp['ci'][1])}]).",
+        f"distinct factual sentences flagged ({fp['sentences']} before removing repeats; rate "
+        f"{f2(fp['rate'])}, 95% CI [{f2(fp['ci'][0])}, {f2(fp['ci'][1])}]).",
         "",
     ]
     return lines
@@ -283,10 +298,10 @@ def bar2_lines(r: Run) -> list[str]:
 def _status_rows(runs_by_variant: dict[str, list[BriefRun]]) -> list[str]:
     rows = []
     for v, runs in runs_by_variant.items():
-        c = Counter(x.status for br in runs for x in br.results)
+        results = [x for br in runs for x in br.results]
         rows.append(
-            f"| {VARIANT_TITLES[v]} | {len(runs)} | {sum(c.values())} | "
-            + " | ".join(str(c.get(s, 0)) for s in STATUS_ORDER)
+            f"| {VARIANT_TITLES[v]} | {len(runs)} | {len(results)} | "
+            + " | ".join(str(n) for n in _status_counts(results))
             + " |"
         )
     return rows
@@ -305,12 +320,12 @@ def llm_lines(r: Run) -> list[str]:
         ]
     flagged = {p["entity_id"] for p in r.probes if p["flagged"]}
     clean = [br for br in r.llm if br.brief.entity_id not in flagged]
-    head = "| Variant | Briefs | Sentences | Verified | Stale | Failed | Unchecked |"
+    head = STATUS_HEAD
     lines = [
         "### LLM briefs (MEASURED checks on cached model output)",
         "",
         head,
-        "|---|---|---|---|---|---|---|",
+        "|---" * 9 + "|",
         *_status_rows(_by_variant(r.llm)),
         "",
     ]
@@ -325,7 +340,7 @@ def llm_lines(r: Run) -> list[str]:
             "companies):",
             "",
             head,
-            "|---|---|---|---|---|---|---|",
+            "|---" * 9 + "|",
             *_status_rows(_by_variant(clean)),
             "",
         ]

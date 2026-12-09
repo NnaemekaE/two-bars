@@ -27,7 +27,14 @@ def test_question_rewrite() -> None:
     assert verbs.to_question("budgets for new tools are likely under review") == (
         "Are budgets for new tools under review?"
     )
-    assert verbs.to_question("Intel may be open to a pilot") == "Is intel open to a pilot?"
+    assert verbs.to_question("Intel may be open to a pilot", ["Intel"]) == (
+        "Is Intel open to a pilot?"
+    )
+    assert verbs.to_question("AMD may be open to a pilot") == "Is AMD open to a pilot?"
+    assert verbs.to_question("3M may be open to a pilot") == "Is 3M open to a pilot?"
+    assert verbs.to_question("The company may be open to a pilot") == (
+        "Is the company open to a pilot?"
+    )
     assert verbs.to_question("demand slows").startswith("Is it the case that")
     q = verbs.ask_it("Operating margin was negative 22.0% in fiscal 2024", "cost is a priority")
     assert q == "Operating margin was negative 22.0% in fiscal 2024. Is cost a priority?"
@@ -61,7 +68,14 @@ def test_phone_budget() -> None:
 def test_pipeline_assigns_one_verb_to_every_sentence(pipeline_run) -> None:
     for br in pipeline_run.template:
         assert all(r.verb in verbs.VERBS for r in br.results)
-        name_only = br.brief.variant == "name_only"
-        assert (set(verbs.counts(br.results)) == set(verbs.VERBS)) and (
-            not name_only or verbs.counts(br.results)["Cut"] == len(br.results)
-        )
+        assert sum(verbs.counts(br.results).values()) == len(br.results)
+        if br.brief.variant == "name_only":
+            # Name-only sentences are inferences with no premise: no receipt, so Cut.
+            assert verbs.counts(br.results)["Cut"] == len(br.results)
+            assert all("no receipt" in r.reason for r in br.results)
+        else:
+            assert verbs.counts(br.results)["Cut"] == 0
+        for r in br.results:
+            if r.verb == "Ask it":
+                assert r.question and r.question.endswith("?")
+                assert br.brief.company in r.question or br.brief.company not in r.text

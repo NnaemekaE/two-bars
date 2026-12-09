@@ -1,21 +1,29 @@
 """Event, absence, and filing-date claims, checked against the 8-K index as of the snapshot.
 
 - Event ("On <date>, <company> filed an 8-K reporting Item X.XX (<title>)"): an 8-K with
-  that item must have been filed on that date and be known at the snapshot. A quoted item
-  title must equal the official Form 8-K caption after normalization.
-- Absence ("No 8-K reporting Item X.XX ... in the 12 months before <date>"): no 8-K with that
-  item may appear in the index window.
+  that item must have been filed on that date and be known at the snapshot. The full 8-K
+  index known at the snapshot is searched, so a true but older event is found (and the
+  freshness check calls it stale). A quoted item title must equal the official Form 8-K
+  caption after normalization.
+- Absence ("No 8-K reporting Item X.XX ... in the N months before <date>"): no 8-K with that
+  item may have been filed in exactly the window the sentence states. A window that starts
+  before the 8-K data begins cannot be checked (unchecked); one that ends after the snapshot
+  fails.
 - Filing date ("<company> filed its most recent 10-K on <date>"): the newest filing of that
   form known at the snapshot must carry that filing date.
 """
 
 from __future__ import annotations
 
+import datetime as dt
+
 import pandas as pd
 
 from twobars.bar1.normalize import normalize
 from twobars.bar1.parse import Parsed
 from twobars.bar1.result import Check, Evidence
+from twobars.config import EVENTS_COVERED_FROM
+from twobars.periods import fmt_date
 from twobars.snapshot import events as ev8k
 from twobars.snapshot.load import CompanySnapshot
 
@@ -26,7 +34,7 @@ def _title_check(p: Parsed) -> Check | None:
     official = [ev8k.title(c) for c in p.item_codes]
     ok = any(normalize(p.item_title) == normalize(t) for t in official if t)
     return Check(
-        "quote",
+        "caption",
         ok,
         "item title matches the official Form 8-K caption"
         if ok
@@ -35,7 +43,7 @@ def _title_check(p: Parsed) -> Check | None:
 
 
 def check_event(company: CompanySnapshot, p: Parsed) -> tuple[list[Check], list[Evidence], set]:
-    e = company.events
+    e = company.events_all
     checks: list[Check] = []
     evidence: list[Evidence] = []
     matched: set[str] = set()
@@ -74,43 +82,77 @@ def check_event(company: CompanySnapshot, p: Parsed) -> tuple[list[Check], list[
     return checks, evidence, matched
 
 
-def check_absence(company: CompanySnapshot, p: Parsed) -> tuple[list[Check], list[Evidence]]:
-    e = company.events
+def months_before(end: dt.date, months: int) -> dt.date:
+    """The same day `months` calendar months earlier (clamped to the month's last day)."""
+    y, m = divmod(end.year * 12 + end.month - 1 - months, 12)
+    m += 1
+    for day in (end.day, 30, 29, 28):
+        try:
+            return dt.date(y, m, day)
+        except ValueError:
+            continue
+    raise ValueError(end)
+
+
+def check_absence(
+    company: CompanySnapshot, p: Parsed, at: pd.Timestamp
+) -> tuple[list[Check], list[Evidence]]:
+    if p.window_end is None or p.window_months is None:
+        return [Check("absence", None, "the sentence names no window (N months before a date)")], []
+    end = p.window_end
+    start = months_before(end, p.window_months)  # the window is (start, end]
+    if end > at.tz_convert("UTC").date():
+        return [
+            Check("absence", False, f"the window ends {end.isoformat()}, after the snapshot")
+        ], []
+    if start < EVENTS_COVERED_FROM - dt.timedelta(days=1):
+        return [
+            Check(
+                "absence",
+                None,
+                f"the window starts {start.isoformat()}, before the 8-K data begins "
+                f"({EVENTS_COVERED_FROM.isoformat()})",
+            )
+        ], []
+    e = company.events_all
+    dates = [ev8k.filing_date(r) for _, r in e.iterrows()]
+    e = e[[start < d <= end for d in dates]]
     checks, evidence = [], []
-    url = ev8k.edgar_8k_index_url(company.cik)
+    url = ev8k.edgar_8k_index_url(company.cik, end)
+    window = f"filed after {fmt_date(start)} through {fmt_date(end)}"
     for code in p.item_codes:
         rows = e[e["item_code"] == code]
         if rows.empty:
             checks.append(
-                Check("absence", True, f"no Item {code} in the 8-K index window ({len(e)} rows)")
+                Check("absence", True, f"no Item {code} among {len(e)} 8-K item rows {window}")
             )
             evidence.append(
                 Evidence(
                     "8-K index",
-                    f"{len(e)} 8-K item rows in the 12 months before the snapshot; none is "
-                    f"Item {code} ({ev8k.title(code)}).",
+                    f"{len(e)} 8-K item rows {window}; none is Item {code} ({ev8k.title(code)}).",
                     f"none is Item {code}",
                     url,
                     None,
                 )
             )
         else:
-            first = rows.sort_values(["known_at", "accession"], kind="stable").iloc[-1]
+            last = rows.sort_values(["known_at", "accession"], kind="stable").iloc[-1]
             checks.append(
                 Check(
                     "absence",
                     False,
-                    f"Item {code} was reported in 8-K {first['accession']} "
-                    f"filed {ev8k.filing_date(first).isoformat()}",
+                    f"Item {code} was reported in 8-K {last['accession']} "
+                    f"filed {ev8k.filing_date(last).isoformat()}",
                 )
             )
             evidence.append(
                 Evidence(
                     "8-K index",
-                    f"Item {code}: {ev8k.title(code)} (8-K accession {first['accession']})",
+                    f"Item {code}: {ev8k.title(code)} (8-K accession {last['accession']}, "
+                    f"filed {ev8k.filing_date(last).isoformat()})",
                     ev8k.title(code),
-                    first["source_url"],
-                    first["accession"],
+                    last["source_url"],
+                    last["accession"],
                 )
             )
     t = _title_check(p)

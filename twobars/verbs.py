@@ -9,12 +9,15 @@
 - Cut: fails verification; listed under "what we could not stand behind".
 
 The "Ask it" rewrite is deterministic: drop the hedge ("likely", "probably"), move the first
-auxiliary verb to the front, and keep the verified premise as the lead-in.
+auxiliary verb to the front, and keep the verified premise as the lead-in. The subject's first
+letter is lowered once it is no longer first ("Budgets are" becomes "Are budgets"), except
+for a company name or a word written in capitals or with digits ("Intel", "AMD", "3M").
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
 from twobars.bar1.result import ClaimResult
 from twobars.config import ASK_IT_MAX, SAY_IT_LEAD
@@ -29,23 +32,35 @@ def _cap(s: str) -> str:
     return s[:1].upper() + s[1:] if s else s
 
 
-def to_question(conclusion: str) -> str:
+def _lower_first(s: str, keep: Iterable[str] = ()) -> str:
+    """Lower the first letter unless the text starts with a name or a capitals/digits word."""
+    first = s.split(" ", 1)[0]
+    if any(s == n or s.startswith(n + " ") or s.startswith(n + "'") for n in keep if n):
+        return s
+    if any(ch.isdigit() for ch in first) or (len(first) > 1 and first.isupper()):
+        return s
+    if any(ch.isupper() for ch in first[1:]):
+        return s
+    return s[:1].lower() + s[1:]
+
+
+def to_question(conclusion: str, keep: Iterable[str] = ()) -> str:
     c = conclusion.strip().rstrip(".?!")
     c = HEDGES.sub("", c)
     m = MODAL_BE.match(c)
     if m:
         subj = m.group("subj")
         aux = "Are" if re.search(r"\b\w+s\b$", subj) and not subj.endswith("ss") else "Is"
-        return f"{aux} {subj[:1].lower() + subj[1:]} {m.group('rest')}?"
+        return f"{aux} {_lower_first(subj, keep)} {m.group('rest')}?"
     m = AUX.match(c)
     if m:
         subj = m.group("subj")
-        return f"{_cap(m.group('aux'))} {subj[:1].lower() + subj[1:]} {m.group('rest')}?"
-    return f"Is it the case that {c[:1].lower() + c[1:]}?"
+        return f"{_cap(m.group('aux'))} {_lower_first(subj, keep)} {m.group('rest')}?"
+    return f"Is it the case that {_lower_first(c, keep)}?"
 
 
-def ask_it(premise_text: str | None, conclusion: str) -> str:
-    q = to_question(conclusion)
+def ask_it(premise_text: str | None, conclusion: str, keep: Iterable[str] = ()) -> str:
+    q = to_question(conclusion, keep)
     if premise_text:
         p = premise_text.strip().rstrip(".")
         return f"{_cap(p)}. {q}"
@@ -64,14 +79,17 @@ def verb_for(r: ClaimResult) -> str:
     return "Say it"
 
 
-def assign(results: list[ClaimResult]) -> list[ClaimResult]:
+def assign(results: list[ClaimResult], names: Iterable[str] = ()) -> list[ClaimResult]:
+    """Set each result's verb; write the question for Ask it. `names` are the company's
+    names, kept capitalized in a question."""
     from twobars.bar1.parse import parse_claim
 
+    keep = sorted(set(names), key=len, reverse=True)
     for r in results:
         r.verb = verb_for(r)
         if r.verb == "Ask it":
             p = parse_claim(r.text, "inference")
-            r.question = ask_it(p.premise_text, p.conclusion or r.text)
+            r.question = ask_it(p.premise_text, p.conclusion or r.text, keep)
     return results
 
 

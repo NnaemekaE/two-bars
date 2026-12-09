@@ -12,6 +12,7 @@ import datetime as dt
 import pandas as pd
 
 from asofkit import ITEM_TITLES
+from twobars.config import SNAPSHOT_AT
 
 # Items a seller cares about (not exhibits-only filings).
 NOTABLE_ITEMS = ("5.02", "2.05", "2.01", "1.01", "2.06", "1.05", "8.01", "5.07", "7.01", "2.02")
@@ -19,10 +20,14 @@ NOTABLE_ITEMS = ("5.02", "2.05", "2.01", "1.01", "2.06", "1.05", "8.01", "5.07",
 ABSENCE_ITEMS = ("5.02", "2.01", "2.05", "2.06", "1.05", "4.02", "4.01")
 
 
-def edgar_8k_index_url(cik: str) -> str:
+def edgar_8k_index_url(cik: str, until: dt.date | None = None) -> str:
+    """The company's 8-K list on sec.gov, ending at `until` (the snapshot date by default), so
+    the link opens on the window a check used rather than on today's newest filings."""
+    until = until or SNAPSHOT_AT.date()
     return (
         "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany"
-        f"&CIK={str(cik).zfill(10)}&type=8-K&dateb=&owner=include&count=40"
+        f"&CIK={str(cik).zfill(10)}&type=8-K&dateb={until.strftime('%Y%m%d')}"
+        "&owner=include&count=100"
     )
 
 

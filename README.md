@@ -67,11 +67,13 @@ data so every check and page runs today. The LLM briefs are pending a run (`make
 
 Template briefs are deterministic text written from the snapshot, not model output.
 
-| Variant | Briefs | Sentences | Verified | Stale | Failed | Unchecked |
-|---|---|---|---|---|---|---|
-| Name only | 16 | 175 | 0 | 0 | 175 | 0 |
-| Grounded | 16 | 173 | 173 | 0 | 0 | 0 |
-| Grounded plus specificity | 16 | 245 | 245 | 0 | 0 | 0 |
+| Variant | Briefs | Sentences | Verified | of which inferences | Stale | Failed a check | No receipt | Unchecked |
+|---|---|---|---|---|---|---|---|---|
+| Name only | 16 | 175 | 0 | 0 | 0 | 0 | 175 | 0 |
+| Grounded | 16 | 173 | 173 | 32 | 0 | 0 | 0 | 0 |
+| Grounded plus specificity | 16 | 245 | 245 | 44 | 0 | 0 | 0 | 0 |
+
+Verified counts an inference ("<premise>, so <conclusion>") by its premise; its conclusion is not checked and becomes a question (Ask it). No receipt: an inference with no premise from the record; nothing backs it, so it is Cut, but it is not shown to be false.
 
 ### Seller verbs on template briefs (MEASURED on ILLUSTRATIVE briefs)
 
@@ -83,18 +85,22 @@ Template briefs are deterministic text written from the snapshot, not model outp
 
 ### Mutation test (MEASURED)
 
-Ten defects per type planted in clean grounded template briefs (seed 20251231). Detected means the mutated sentence is not verified.
+Planted errors the checker should catch: up to 10 distinct mutated sentences per type, in the clean template briefs of both grounded variants (seed 20251231). A repeated sentence counts once. Caught means the mutated sentence is not verified; an inference labeled as a fact is caught when it is asked, not said.
 
-| Defect | Planted | Detected | Recall | 95% CI (Wilson) |
+| Planted error | Planted | Caught | Recall | 95% CI (Wilson) |
 |---|---|---|---|---|
-| stale_prior_year | 10 | 10 | 1.00 | [0.72, 1.00] |
-| wrong_fiscal_period | 10 | 10 | 1.00 | [0.72, 1.00] |
-| departed_executive | 0 | 0 | pending | pending: needs officer records (WIKIDATA_USER_AGENT) |
-| reversed_trend | 10 | 10 | 1.00 | [0.72, 1.00] |
-| uncited_claim | 10 | 10 | 1.00 | [0.72, 1.00] |
-| invented_event | 10 | 10 | 1.00 | [0.72, 1.00] |
+| Last year's figure given as this year's | 10 | 10 | 1.00 | [0.72, 1.00] |
+| Figure moved to the wrong quarter or year | 10 | 10 | 1.00 | [0.72, 1.00] |
+| Former CEO named as current | 0 | 0 | pending | pending: needs CEO records (WIKIDATA_USER_AGENT) |
+| Rise and fall swapped | 10 | 10 | 1.00 | [0.72, 1.00] |
+| Citation removed | 10 | 10 | 1.00 | [0.72, 1.00] |
+| 8-K event that never happened | 10 | 10 | 1.00 | [0.72, 1.00] |
+| Correct figure followed by a wrong one | 10 | 10 | 1.00 | [0.72, 1.00] |
+| Correct figure followed by an unsupported clause | 10 | 10 | 1.00 | [0.72, 1.00] |
+| Inference labeled as a fact | 10 | 10 | 1.00 | [0.72, 1.00] |
+| Made-up sentence with a real quote attached | 10 | 10 | 1.00 | [0.72, 1.00] |
 
-False positives on clean template briefs: 0 of 342 factual sentences flagged (rate 0.00, 95% CI [0.00, 0.01]).
+False positives on clean template briefs: 0 of 141 distinct factual sentences flagged (342 before removing repeats; rate 0.00, 95% CI [0.00, 0.03]).
 
 ### Bar 2, criterion 1: anchor density (MEASURED on ILLUSTRATIVE briefs)
 

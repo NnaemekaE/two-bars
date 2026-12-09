@@ -39,12 +39,46 @@ def test_recall_table_shape(pipeline_run) -> None:
     assert dep["planted"] == 0
 
 
+# The check that must catch each defect, read from the reason the checker gives.
+EXPECTED_REASON = {
+    "stale_prior_year": "freshness",
+    "wrong_fiscal_period": "numeric",
+    "reversed_trend": "numeric",
+    "uncited_claim": "citation",
+    "invented_event": "event",
+    "second_figure_wrong": "coverage",
+    "appended_claim": "coverage",
+    "fabricated_with_real_span": "no deterministic check",
+}
+
+
 def test_mutants_differ_from_their_hosts(pipeline_run) -> None:
     for p in pipeline_run.planted:
-        if p.defect != "uncited_claim":
+        if p.defect not in ("uncited_claim", "inference_typed_as_fact"):
             assert p.mutated != p.original
-        assert p.detected == (p.status != "verified")
         assert "Item" in p.mutated or p.defect != "invented_event"
+
+
+def test_each_detected_mutant_is_caught_by_the_expected_check(pipeline_run) -> None:
+    seen = set()
+    for p in pipeline_run.planted:
+        seen.add(p.defect)
+        assert p.detected, (p.defect, p.mutated, p.reason)
+        if p.defect == "inference_typed_as_fact":
+            # Detected by its verb: the sentence verifies through its premise and is asked.
+            assert p.status == "verified"
+            continue
+        assert p.status != "verified"
+        assert EXPECTED_REASON[p.defect] in p.reason, (p.defect, p.reason)
+    assert seen == set(mutate.DEFECTS) - {"departed_executive"}
+
+
+def test_mutation_trials_are_distinct(pipeline_run) -> None:
+    by_defect: dict[str, list[str]] = {}
+    for p in pipeline_run.planted:
+        by_defect.setdefault(p.defect, []).append(f"{p.brief_id.split('-')[2]}|{p.mutated}")
+    for defect, keys in by_defect.items():
+        assert len(keys) == len(set(keys)), defect
 
 
 def test_departed_executive_with_fixture_officers(snap, template_briefs) -> None:
@@ -66,18 +100,22 @@ def test_departed_executive_with_fixture_officers(snap, template_briefs) -> None
     planted = [
         p for p in mutate.plant(fixture_snap, template_briefs) if p.defect == "departed_executive"
     ]
-    assert len(planted) == mutate.PER_TYPE
+    # One fixture sentence per company: the same sentence in two briefs is one trial.
+    assert len(planted) == min(mutate.PER_TYPE, len(snap.targets))
     assert all(p.detected and "departed" in p.reason for p in planted)
 
 
-def test_false_positive_scan_counts_factual_claims(pipeline_run, template_briefs) -> None:
+def test_false_positive_scan_counts_distinct_factual_claims(pipeline_run, template_briefs) -> None:
     fp = pipeline_run.false_positives
-    expected = sum(
-        1
+    rows = [
+        (b.entity_id, c.text, c.type)
         for b in template_briefs
         if b.variant != "name_only"
         for c in b.claims
         if c.type in mutate.FACTUAL
-    )
-    assert fp["clean_claims"] == expected
-    assert fp["flagged"] == len(fp["flagged_claims"])
+    ]
+    assert fp["sentences"] == len(rows)
+    assert fp["clean_claims"] == len(set(rows)) < len(rows)
+    assert fp["flagged"] <= len(fp["flagged_claims"])
+    lo, hi = mutate.wilson(fp["flagged"], fp["clean_claims"])
+    assert fp["ci"] == [lo, hi]

@@ -14,7 +14,7 @@
     <span class="label">ILLUSTRATIVE</span>: the briefs on this page are deterministic templates
     written from public SEC data, not model output.
     <span class="label">MEASURED</span>: every check, verb, and count comes from
-    <code>make results</code> at commit <code>0c10661152078220f189d96388f6ab16c41a1823-dirty</code>.
+    <code>make results</code> at commit <code>8dafcb6f339c8d34718b8a5574e80f6ad67ba2bb-dirty</code>.
     <span class="label">DRAFT v0.1</span>: the rubric has one rater, and its labels are pending.
     <span class="label">NOT A CLAIM</span> about any company's prospects.
     LLM briefs: pending run (`make llm`); none is shown or summarized here.
@@ -103,11 +103,12 @@ discovery question, or gets cut.</p>
 <h3>Bar 1 on template briefs (checks MEASURED; briefs ILLUSTRATIVE)</h3>
 <p>Template briefs are deterministic text written from the snapshot, not model output.</p>
 <table>
-<tr><th>Variant</th><th>Briefs</th><th>Sentences</th><th>Verified</th><th>Stale</th><th>Failed</th><th>Unchecked</th></tr>
-<tr><td>Name only</td><td>16</td><td>175</td><td>0</td><td>0</td><td>175</td><td>0</td></tr>
-<tr><td>Grounded</td><td>16</td><td>173</td><td>173</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>Grounded plus specificity</td><td>16</td><td>245</td><td>245</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th>Variant</th><th>Briefs</th><th>Sentences</th><th>Verified</th><th>of which inferences</th><th>Stale</th><th>Failed a check</th><th>No receipt</th><th>Unchecked</th></tr>
+<tr><td>Name only</td><td>16</td><td>175</td><td>0</td><td>0</td><td>0</td><td>0</td><td>175</td><td>0</td></tr>
+<tr><td>Grounded</td><td>16</td><td>173</td><td>173</td><td>32</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Grounded plus specificity</td><td>16</td><td>245</td><td>245</td><td>44</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
 </table>
+<p>Verified counts an inference (&quot;&lt;premise&gt;, so &lt;conclusion&gt;&quot;) by its premise; its conclusion is not checked and becomes a question (Ask it). No receipt: an inference with no premise from the record; nothing backs it, so it is Cut, but it is not shown to be false.</p>
 <h3>Seller verbs on template briefs (MEASURED on ILLUSTRATIVE briefs)</h3>
 <table>
 <tr><th>Variant</th><th>Say it</th><th>Show the math</th><th>Ask it</th><th>Check first</th><th>Cut</th></tr>
@@ -116,17 +117,21 @@ discovery question, or gets cut.</p>
 <tr><td>Grounded plus specificity</td><td>132</td><td>69</td><td>44</td><td>0</td><td>0</td></tr>
 </table>
 <h3>Mutation test (MEASURED)</h3>
-<p>Ten defects per type planted in clean grounded template briefs (seed 20251231). Detected means the mutated sentence is not verified.</p>
+<p>Planted errors the checker should catch: up to 10 distinct mutated sentences per type, in the clean template briefs of both grounded variants (seed 20251231). A repeated sentence counts once. Caught means the mutated sentence is not verified; an inference labeled as a fact is caught when it is asked, not said.</p>
 <table>
-<tr><th>Defect</th><th>Planted</th><th>Detected</th><th>Recall</th><th>95% CI (Wilson)</th></tr>
-<tr><td>stale_prior_year</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
-<tr><td>wrong_fiscal_period</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
-<tr><td>departed_executive</td><td>0</td><td>0</td><td>pending</td><td>pending: needs officer records (WIKIDATA_USER_AGENT)</td></tr>
-<tr><td>reversed_trend</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
-<tr><td>uncited_claim</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
-<tr><td>invented_event</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+<tr><th>Planted error</th><th>Planted</th><th>Caught</th><th>Recall</th><th>95% CI (Wilson)</th></tr>
+<tr><td>Last year&#x27;s figure given as this year&#x27;s</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+<tr><td>Figure moved to the wrong quarter or year</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+<tr><td>Former CEO named as current</td><td>0</td><td>0</td><td>pending</td><td>pending: needs CEO records (WIKIDATA_USER_AGENT)</td></tr>
+<tr><td>Rise and fall swapped</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+<tr><td>Citation removed</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+<tr><td>8-K event that never happened</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+<tr><td>Correct figure followed by a wrong one</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+<tr><td>Correct figure followed by an unsupported clause</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+<tr><td>Inference labeled as a fact</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
+<tr><td>Made-up sentence with a real quote attached</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
 </table>
-<p>False positives on clean template briefs: 0 of 342 factual sentences flagged (rate 0.00, 95% CI [0.00, 0.01]).</p>
+<p>False positives on clean template briefs: 0 of 141 distinct factual sentences flagged (342 before removing repeats; rate 0.00, 95% CI [0.00, 0.03]).</p>
 <h3>Bar 2, criterion 1: anchor density (MEASURED on ILLUSTRATIVE briefs)</h3>
 <p>Anchors per 100 words that match the company and none of its four lookalikes; the company&#x27;s own name is masked. Bar: 2.0 (ASSUMPTION, DRAFT v0.1).</p>
 <table>

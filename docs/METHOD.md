@@ -16,6 +16,8 @@ people who sell should correct. DRAFT v0.1 marks rubric thresholds.
 | Freshness SLA, annual | newest fiscal year known, ended at most 455 days before | `bar1/freshness.py` | ASSUMPTION |
 | Freshness SLA, quarter and balance | newest known, ended at most 135 days before | `bar1/freshness.py` | ASSUMPTION |
 | Freshness SLA, 8-K event | filed within 365 days | `bar1/freshness.py` | ASSUMPTION |
+| 8-K data coverage for absence windows | filings dated 2023-01-01 to the snapshot | `config.EVENTS_COVERED_FROM` | rule |
+| Shortest quoted span that counts as a receipt | 12 characters after normalization | `bar1/quote.py` | ASSUMPTION |
 | Correct brief | at least 90% of sentences verified or stale | `config.CORRECT_SHARE_BAR` | DRAFT v0.1 |
 | Anchor density bar | 2.0 anchors per 100 words | `config.ANCHOR_DENSITY_BAR` | DRAFT v0.1 |
 | Own name masked for anchors | yes | `bar2/anchors.py` | ASSUMPTION |
@@ -23,7 +25,7 @@ people who sell should correct. DRAFT v0.1 marks rubric thresholds.
 | Judge acceptance | kappa 95% CI lower bound at least 0.60, leniency and verbosity PASS, at least 20 items | `bar2/acceptance.py` | DRAFT v0.1 |
 | Bootstrap | 2000 resamples, seed 1, 95% percentile interval (judgeaudit defaults) | `config.py`, `bar2/acceptance.py` | rule |
 | Phone budget | 3 "Say it" lines lead; at most 3 "Ask it" questions shown | `config.py`, `verbs.py` | ASSUMPTION |
-| Seed for sampling and mutations | 20251231 | `config.SEED` | rule |
+| Seed for templates, mutations, and the label sample | 20251231 | `config.SEED` | rule |
 
 ## Snapshot
 
@@ -67,10 +69,10 @@ sense). Example numbers are placeholders, not results:
 | margin | "Operating margin was negative 5.0% in fiscal 2024." | operating income over revenue |
 | share of revenue | "Research and development expense was 12.0% of revenue in fiscal 2024." | numerator over revenue |
 | filing date | "The company filed its most recent 10-K on February 14, 2025." | newest filing of that form known at the snapshot |
-| event | "On March 3, 2025, the company filed an 8-K reporting Item 2.02 (Results of Operations and Financial Condition)." | 8-K with that item on that date; title equals the official caption |
-| absence | "No 8-K reporting Item 4.01 (...) was filed in the 12 months before December 31, 2025." | no such item in the window; window ends at the snapshot |
+| event | "On March 3, 2025, the company filed an 8-K reporting Item 2.02 (Results of Operations and Financial Condition)." | 8-K with that item on that date in the full 8-K index known at the snapshot; title equals the official caption; older than 365 days is stale |
+| absence | "No 8-K reporting Item 4.01 (...) was filed in the 12 months before December 31, 2025." | no such item filed in exactly the stated window (N months, in digits or words, ending on the stated date); a window ending before the snapshot is stale, one ending after it fails, one starting before the 8-K data begins is unchecked |
 | person | "<Name> is chief executive officer." | Wikidata CEO record current at the snapshot |
-| inference | "<premise>, so <conclusion>." or "Given that <premise>, <conclusion>." | the premise is checked as above; the conclusion becomes a question |
+| inference | "<premise>, so <conclusion>.", "Given that <premise>, <conclusion>.", "Because <premise>, <conclusion>." | the premise is checked as above; the conclusion becomes a question |
 
 Periods: "fiscal 2024", "FY2024", "the third quarter of fiscal 2025", "Q3 fiscal 2025",
 "as of <Month D, YYYY>", "most recent fiscal year", "most recent quarter". Attributes:
@@ -79,38 +81,74 @@ and administrative expense (SG&A), research and development expense (R&D), capit
 expenditures, cash. A sentence in no listed form is "unchecked" and its verb is "Check
 first" until the entailment judge is accepted.
 
+Rules that keep a checked sentence honest (`bar1/parse.py`, `bar1/check.py`):
+
+- **Inference is read from the words.** A sentence in an inference form, or one with a hedge
+  ("likely", "may", "could", "will", "plans", and similar; "May" followed by a day is a
+  month), is an inference whatever type the generator declared. A hedged sentence with no
+  premise and conclusion split that also states a fact is unchecked.
+- **A "Given that" premise may contain commas.** Every comma is tried as the split, shortest
+  premise first; the first premise that parses with every word covered wins.
+- **Every word must be covered.** After removing what the checks read (the company's names,
+  the figures a check reads, the attribute, period, dates, forms, items, the window, a caption
+  in parentheses, the person's name) and filler words, any word left is a claim no check
+  covers: a second figure, an appended clause, a negation, or a direction word outside a
+  growth sentence. The sentence is then unchecked (Check first), never verified.
+- **An impossible date** ("February 29, 2025") fails the sentence; it never stops the run.
+
 ## Citation and quote rules
 
 - A figure's cited accession must be a filing known at the snapshot that reported that
   attribute for that period (any filing that carried it, including later comparatives).
 - An event's cited accession must be the 8-K that reports the item on that date.
-- An absence or person sentence must link the index or record checked.
+- An absence sentence must cite the 8-K index (a link to it, or the section "8-K index");
+  a person sentence must cite the officer record (a link to it, or a section naming
+  Wikidata). An LLM can give either as a section.
 - A quoted span must be present after normalization (NFKC, case folding, curly quotes and
   every dash variant unified, zero-width characters removed, whitespace collapsed) in the
-  committed spans of the cited 10-K or 10-Q, the captions of the items the cited 8-K
-  reports, or the Wikidata label. No fuzzy matching.
+  committed spans of the cited 10-K or 10-Q, the XBRL facts that filing reported (as the
+  fact sheet prints them, for example "53,101,000,000 USD"), the captions of the items the
+  cited 8-K reports, or the Wikidata label. No fuzzy matching. A span shorter than 12
+  characters fails: it is not a receipt.
+- A citation, a quote, and an 8-K caption corroborate a sentence. None of them verifies a
+  sentence alone: verified needs a content check (figure, event, absence, filing date,
+  person, or an accepted entailment judge) that passed.
 
 ## Status and verbs
 
 | Status | Rule | Verb |
 |---|---|---|
-| verified | every applicable check passed | Say it; Show the math if derived; Ask it if an inference |
-| stale | only freshness failed | Check first |
-| unchecked | no deterministic rule covers the form | Check first |
-| failed | any value, date, item, person, quote, or citation check failed; or an inference with no premise from the record | Cut |
+| verified | a content check passed, every other check passed, and every word is covered | Say it; Show the math if derived; Ask it if an inference |
+| stale | a content check passed and only freshness failed | Check first |
+| unchecked | no deterministic rule covers the form, part of the sentence is not covered, or its data are pending | Check first |
+| failed | any value, date, item, person, quote, caption, or citation check failed | Cut |
+| failed (no receipt) | an inference with no premise from the record; reported in its own column, since it is not shown to be false | Cut |
+
+An inference is counted as verified when its premise verifies; its conclusion is never
+checked. RESULTS.md shows how many verified sentences are inferences.
 
 The "Ask it" rewrite: drop the hedge ("likely", "probably", "possibly", "perhaps"), turn
 "X may be Y" into "Is X Y?", move the first auxiliary verb (is, are, was, were, will, can,
 has, have) to the front, and lead with the verified premise. Otherwise "Is it the case
-that ...?".
+that ...?". The subject keeps its capital when it is a company name or a word in capitals
+or with digits ("Is Intel open to a pilot?").
 
 ## Mutation test
 
-Ten defects per type, sampled with the seed from all eligible sentences of the clean
-grounded template briefs (32 briefs). A defect is detected when the mutated sentence is
-not verified. Recall has a Wilson 95% interval. The false-positive rate is the share of the
-clean briefs' factual sentences (figure, date, person, event) that are not verified. The
-departed-executive type needs CEO records with an end date before the snapshot.
+Ten defect types (`bar1/mutate.py`): last year's figure, wrong period, former CEO, reversed
+trend, removed citation, invented 8-K event, a correct figure followed by a wrong second
+figure, a correct figure followed by an unsupported clause, an inference labeled as a fact,
+and a made-up sentence cited to a real 8-K with a real caption as its quote. Up to ten
+mutants per type are sampled with the seed from the clean template briefs of both grounded
+variants (32 briefs), after removing repeats: mutants with the same company, normalized
+sentence, and declared type are one trial. A defect is detected when the mutated sentence
+is not verified; an inference labeled as a fact is detected when its verb is Ask it. Recall
+has a Wilson 95% interval over distinct trials.
+
+The false-positive rate is the share of distinct factual sentences (figure, date, person,
+event; one per company, normalized sentence, and declared type, flagged if any copy is
+flagged) in the clean briefs that are not verified. The departed-executive type needs CEO
+records with an end date before the snapshot.
 
 ## Anchor density
 

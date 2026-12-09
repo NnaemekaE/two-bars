@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from twobars import labels as lab
 from twobars import verbs
 from twobars.bar1 import entailment, mutate
-from twobars.bar1.check import check_brief
+from twobars.bar1.check import check_brief, company_names
 from twobars.bar1.result import Check, ClaimResult, status_from
 from twobars.bar2 import acceptance, anchors, construction, judges
 from twobars.config import ACTIONABLE_CRITERIA_BAR, CORRECT_SHARE_BAR
@@ -80,7 +80,8 @@ class Run:
 def _brief_runs(snap: Snapshot, briefs: list[Brief], profs: dict) -> list[BriefRun]:
     out = []
     for b in briefs:
-        rs = verbs.assign(check_brief(snap, b))
+        names = [b.company, *company_names(snap.companies[b.entity_id])]
+        rs = verbs.assign(check_brief(snap, b), names)
         br = BriefRun(b, rs, anchors.anchors(snap, b, profs))
         if b.generator == "template":
             br.bar2, br.bar2_source = construction.by_construction(b), construction.LABEL
@@ -122,7 +123,7 @@ def _apply_entailment(runs: list[BriefRun], verdicts: dict[str, int]) -> None:
                 detail = "accepted judge: the source does not entail it"
             r.checks.append(Check("entailment", ok, detail))
             r.status, r.reason = status_from(r.checks)
-        verbs.assign(br.results)
+        verbs.assign(br.results, [br.brief.company])
 
 
 def run(client: CachedClient | None = None) -> Run:

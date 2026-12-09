@@ -1,9 +1,14 @@
 """Re-parse a claim sentence into something a deterministic check can test.
 
 Checks never trust structured fields a generator filled in. They read the sentence the seller
-would say, so a mutated or paraphrased sentence is checked exactly as written. The sentence
-forms this parser understands are listed in docs/METHOD.md; anything else is "unchecked" and
-goes to the entailment judge (pending run).
+would say, so a mutated or paraphrased sentence is checked exactly as written:
+- whether a sentence is an inference is read from its words ("<premise>, so <conclusion>",
+  "Given that <premise>, <conclusion>", a hedge such as "likely"), whatever type the
+  generator declared;
+- `uncovered()` lists the words of a sentence that no check reads (a second figure, an
+  appended clause), so a sentence is verified only when its checks cover all of it.
+The sentence forms this parser understands are listed in docs/METHOD.md; anything else is
+"unchecked" and goes to the entailment judge (pending run).
 """
 
 from __future__ import annotations
@@ -62,7 +67,17 @@ ABSENCE = re.compile(
 EIGHT_K = re.compile(r"\b(?:filed|furnished)\s+an?\s+(?:form\s+)?8-K\b", re.IGNORECASE)
 ITEM_CODES = re.compile(r"\bItems?\s+((?:\d\.\d{2})(?:\s*(?:,|and|,\s*and)\s*\d\.\d{2})*)", re.I)
 ITEM_TITLE = re.compile(r"\bItem\s+\d\.\d{2}\s*\(([^)]*)\)", re.IGNORECASE)
-LAST_MONTHS = re.compile(r"\b(\d{1,2}|twelve)\s+months\s+before\b", re.IGNORECASE)
+NUMBER_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+    "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "eighteen": 18, "twenty-four": 24,
+    "thirty-six": 36,
+}  # fmt: skip
+WINDOW = re.compile(
+    rf"\b(?:in|during|within)\s+the\s+(?:last\s+|past\s+|prior\s+)?"
+    rf"(?P<n>\d{{1,3}}|{'|'.join(NUMBER_WORDS)})\s+months?\s+"
+    rf"(?:before|ended|ending|through|to|up to)\s+(?P<date>(?:{MONTH})\s+\d{{1,2}},\s+\d{{4}})",
+    re.IGNORECASE,
+)
 FILED_FORM = re.compile(
     r"\bfiled its (?:most recent|latest|last)\s+(?:annual report on\s+|quarterly report on\s+)?"
     r"(?:form\s+)?(10-K|10-Q)\b",
@@ -72,8 +87,15 @@ PERSON = re.compile(
     r"^\s*(?P<name>[A-Z][\w.'\-]*(?:\s+[A-Z][\w.'\-]*){0,4})\s+(?:is|serves as|has been)\s+"
     r"(?:the\s+)?(?:company's\s+)?(?:chief executive officer|CEO)\b"
 )
-INFERENCE_GIVEN = re.compile(r"^\s*(?:given that|because|since)\s+(?P<p>.+?),\s+(?P<c>.+)$", re.I)
+INFERENCE_GIVEN = re.compile(r"^\s*(?:given that|because|since)\s+(?P<rest>.+)$", re.IGNORECASE)
 INFERENCE_SO = re.compile(r"^(?P<p>.+?),\s+so\s+(?P<c>.+)$", re.IGNORECASE)
+# Words that mark a sentence as going beyond what a filing states. "May" the month is not one.
+HEDGE = re.compile(
+    r"\b(?:likely|unlikely|probably|possibly|perhaps|might|could|would|should|will|"
+    r"expects?|plans?|intends?|anticipates?|appears?|seems?)\b|\bmay\b(?!\s+\d)",
+    re.IGNORECASE,
+)
+PARENS = re.compile(r"\([^)]*\)")
 
 
 @dataclass(frozen=True)
@@ -114,11 +136,15 @@ class Parsed:
     item_codes: list[str] = field(default_factory=list)
     item_title: str | None = None
     window_end: dt.date | None = None
+    window_months: int | None = None
     form: str | None = None
     person: str | None = None
     premise: Parsed | None = None
     premise_text: str | None = None
     conclusion: str | None = None
+    mixed: bool = False  # inference words in a sentence that also states a fact, no split
+    money_used: int = 0  # money tokens a check reads (the first ones in the sentence)
+    percent_used: int = 0
 
     @property
     def derived(self) -> bool:
@@ -143,15 +169,31 @@ def parse_percent(text: str) -> Number | None:
     return _number(m, 1.0) if m else None
 
 
-def parse_date(text: str) -> dt.date | None:
-    m = DATE.search(text)
-    if not m:
+def _date(month: str, day: str, year: str) -> dt.date | None:
+    """A calendar date, or None for an impossible one ("February 29, 2025")."""
+    try:
+        return dt.date(int(year), MONTHS.index(month) + 1, int(day))
+    except ValueError:
         return None
-    return dt.date(int(m.group(3)), MONTHS.index(m.group(1)) + 1, int(m.group(2)))
+
+
+def parse_date(text: str) -> dt.date | None:
+    """The first valid date in the text (an impossible date is skipped, never raised)."""
+    dates = parse_dates(text)
+    return dates[0] if dates else None
 
 
 def parse_dates(text: str) -> list[dt.date]:
-    return [dt.date(int(y), MONTHS.index(mo) + 1, int(d)) for mo, d, y in DATE.findall(text)]
+    return [d for d in (_date(*g) for g in DATE.findall(text)) if d is not None]
+
+
+def invalid_dates(text: str) -> list[str]:
+    """Dates written in the text that are not calendar dates, as written."""
+    return [m.group(0) for m in DATE.finditer(text) if _date(*m.groups()) is None]
+
+
+def _months_word(s: str) -> int:
+    return int(s) if s.isdigit() else NUMBER_WORDS[s.lower()]
 
 
 def parse_period(text: str) -> PeriodRef | None:
@@ -198,16 +240,19 @@ def _figure(text: str) -> Parsed | None:
             a, b = parse_money(m.group(1)), parse_money(m.group(2))
             if a and b:
                 ft = (a, b)
-        return Parsed("growth", attribute, period, percent=pct, direction=direction, from_to=ft)
+        return Parsed(
+            "growth", attribute, period, percent=pct, direction=direction, from_to=ft,
+            money_used=2 if ft else 0, percent_used=1,
+        )  # fmt: skip
     if pct is not None and re.search(r"operating margin", text, re.I):
-        return Parsed("margin", "operating_income", period, percent=pct)
+        return Parsed("margin", "operating_income", period, percent=pct, percent_used=1)
     if pct is not None and OF_REVENUE.search(text):
-        return Parsed("ratio", attribute, period, percent=pct)
+        return Parsed("ratio", attribute, period, percent=pct, percent_used=1)
     amount = parse_money(text)
     if amount is not None:
         if attribute == "operating_income" and LOSS.search(text) and amount.value > 0:
             amount = Number(-amount.value, amount.tolerance, amount.text)
-        return Parsed("amount", attribute, period, money=amount)
+        return Parsed("amount", attribute, period, money=amount, money_used=1)
     return None
 
 
@@ -217,29 +262,18 @@ def _event(text: str) -> Parsed | None:
     title_m = ITEM_TITLE.search(text)
     title = title_m.group(1).strip() if title_m else None
     if ABSENCE.search(text) and codes:
-        dates = parse_dates(text)
+        w = WINDOW.search(text)
+        end = parse_date(w.group("date")) if w else None
+        months = _months_word(w.group("n")) if w else None
         return Parsed(
-            "absence", item_codes=codes, item_title=title, window_end=dates[-1] if dates else None
+            "absence", item_codes=codes, item_title=title, window_end=end, window_months=months
         )
     if EIGHT_K.search(text) and codes:
         return Parsed("event", date=parse_date(text), item_codes=codes, item_title=title)
     return None
 
 
-def parse_claim(text: str, claim_type: str | None = None) -> Parsed:
-    """Parse one sentence. `claim_type` only decides whether to look for an inference."""
-    if claim_type == "inference":
-        m = INFERENCE_GIVEN.match(text) or INFERENCE_SO.match(text)
-        if m:
-            premise_text = m.group("p").strip()
-            premise = parse_claim(premise_text)
-            return Parsed(
-                "inference",
-                premise=premise if premise.kind != "unknown" else None,
-                premise_text=premise_text,
-                conclusion=m.group("c").strip().rstrip("."),
-            )
-        return Parsed("inference", conclusion=text.strip().rstrip("."))
+def _factual(text: str) -> Parsed:
     ev = _event(text)
     if ev is not None:
         return ev
@@ -254,3 +288,142 @@ def parse_claim(text: str, claim_type: str | None = None) -> Parsed:
     if fig is not None:
         return fig
     return Parsed("unknown")
+
+
+def _premise_split(text: str) -> tuple[str, str] | None:
+    """(premise, conclusion) for "<premise>, so <conclusion>" and "Given that <premise>,
+    <conclusion>". A "Given that" premise may hold commas ("on October 23, 2025, ..."), so
+    every comma is tried, shortest premise first, and the first premise that parses with
+    every word covered wins; failing that, the longest premise that parses; failing that, the
+    first comma."""
+    m = INFERENCE_SO.match(text)
+    if m:
+        return m.group("p").strip(), m.group("c").strip()
+    m = INFERENCE_GIVEN.match(text)
+    if not m:
+        return None
+    rest = m.group("rest")
+    cuts = [i for i in range(len(rest)) if rest.startswith(", ", i)]
+    parsed = []
+    for i in cuts:
+        premise, conclusion = rest[:i].strip(), rest[i + 2 :].strip()
+        if not conclusion:
+            continue
+        p = _factual(premise)
+        if p.kind != "unknown":
+            if not uncovered(premise, p):
+                return premise, conclusion
+            parsed.append((premise, conclusion))
+    if parsed:
+        return parsed[-1]
+    return (rest[: cuts[0]].strip(), rest[cuts[0] + 2 :].strip()) if cuts else None
+
+
+def parse_claim(text: str, claim_type: str | None = None) -> Parsed:
+    """Parse one sentence. The declared type is a hint only: a sentence is an inference when
+    its words say so, whatever the generator declared."""
+    split = _premise_split(text)
+    hedged = bool(HEDGE.search(PARENS.sub(" ", text)))
+    if split is not None:
+        premise_text, conclusion = split
+        premise = _factual(premise_text)
+        return Parsed(
+            "inference",
+            premise=premise if premise.kind != "unknown" else None,
+            premise_text=premise_text,
+            conclusion=conclusion.rstrip("."),
+        )
+    if claim_type == "inference" or hedged:
+        fact = _factual(text)
+        return Parsed(
+            "inference", conclusion=text.strip().rstrip("."), mixed=fact.kind != "unknown"
+        )
+    return _factual(text)
+
+
+# Words a sentence may carry beyond what its checks read, without changing its claim. Negation
+# ("not", "no") and direction words ("rose", "fell") change a claim, so they are filler only
+# where a check reads them: "No" in an absence sentence, a direction in a growth sentence.
+FILLER = frozenset(
+    re.findall(
+        r"\S+",
+        """
+        a an the of for in on at as to from by its it is was were are has have had been be and
+        or than with this that which reported reports reporting report filed files furnished
+        most recent latest last year years over compared prior total net company company's
+        companies' companies months month before ended ending through during within past
+        expense expenses spending approximately about roughly nearly some form item items chief
+        executive officer ceo serves served current currently annual quarterly fiscal quarter
+        period periods
+        """,
+    )
+)
+KIND_FILLER = {
+    "absence": frozenset({"no"}),
+    "growth": frozenset(
+        {"rose", "grew", "increased", "climbed", "fell", "declined", "decreased", "dropped"}
+        | {"up", "down"}
+    ),
+}
+SUBJECTS = re.compile(r"\b(?:the company|the registrant|the firm)(?:'s)?\b", re.IGNORECASE)
+WORDS = re.compile(r"[A-Za-z0-9$%][A-Za-z0-9$%.,'&\-]*")
+PERIOD_PATTERNS = (QTR_WORDS, QTR_SHORT, FISCAL_YEAR, LATEST_YEAR, LATEST_QUARTER)
+FORM_TOKENS = re.compile(
+    r"\b(?:form\s+)?(?:8-K|10-K|10-Q)(?:/A)?\b|\bItems?\s+\d\.\d{2}(?:\s*(?:,|and|,\s*and)\s*"
+    r"\d\.\d{2})*|\b(?:annual|quarterly) report on\b",
+    re.IGNORECASE,
+)
+
+
+def _drop_first(pattern: re.Pattern[str], text: str, k: int) -> str:
+    for _ in range(k):
+        m = pattern.search(text)
+        if not m:
+            break
+        text = text[: m.start()] + " " + text[m.end() :]
+    return text
+
+
+def uncovered(text: str, p: Parsed, names: list[str] | tuple[str, ...] = ()) -> list[str]:
+    """Words of a factual sentence that none of its checks read.
+
+    Removed before counting: the company's names, the parsed figures (only as many money and
+    percent tokens as the check reads, first ones first), the attribute and period phrases,
+    dates, form and item tokens, the absence window, an 8-K item title in parentheses (the
+    caption check reads it), the person's name, and filler words. What is left is a claim no
+    check covers: a second figure, an appended clause, another company's name.
+    """
+    if p.kind in ("unknown", "inference"):
+        return []
+    s = text
+    if p.kind in ("event", "absence"):
+        s = PARENS.sub(" ", s)
+    for n in sorted(names, key=len, reverse=True):
+        if n:
+            s = re.sub(rf"\b{re.escape(n)}\b(?:'s)?", " ", s, flags=re.IGNORECASE)
+    s = SUBJECTS.sub(" ", s)
+    if p.person:
+        s = s.replace(p.person, " ")
+    s = WINDOW.sub(" ", s)
+    s = AS_OF.sub(" ", s)
+    s = DATE.sub(" ", s)
+    s = _drop_first(MONEY, s, p.money_used)
+    s = _drop_first(PERCENT, s, p.percent_used)
+    if p.kind == "ratio":
+        s = re.sub(r"\bof\s+(?:total\s+)?(?:revenue|net sales|sales)\b", " ", s, flags=re.I)
+    if p.attribute is not None:
+        for name, pat in ATTRIBUTES:
+            if name == p.attribute or (p.kind == "margin" and name == "operating_income"):
+                s = pat.sub(" ", s)
+        if p.attribute == "cash":
+            s = re.sub(r"\b(?:cash\s+)?equivalents\b|\brestricted\b", " ", s, flags=re.I)
+    for pat in PERIOD_PATTERNS:
+        s = pat.sub(" ", s)
+    s = YOY.sub(" ", s)
+    s = FORM_TOKENS.sub(" ", s)
+    left = []
+    for w in WORDS.findall(s):
+        w = w.strip(".,'")
+        if w and w.lower() not in FILLER and w.lower() not in KIND_FILLER.get(p.kind, ()):
+            left.append(w)
+    return left

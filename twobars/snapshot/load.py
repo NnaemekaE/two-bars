@@ -33,7 +33,8 @@ class CompanySnapshot:
     facts: pd.DataFrame  # newest known value per (attribute, period), with a Period object
     facts_all: pd.DataFrame  # every row known at the snapshot (restatements included)
     calendar: FiscalCalendar
-    events: pd.DataFrame  # 8-K item rows known in the 12-month window
+    events: pd.DataFrame  # 8-K item rows filed in the 12-month window (briefs, anchors)
+    events_all: pd.DataFrame  # every 8-K item row known at the snapshot (event checks)
     filings: pd.DataFrame  # filings known at the snapshot (targets only)
     officers: pd.DataFrame
     spans: pd.DataFrame
@@ -126,11 +127,11 @@ def load_snapshot(
         ent = store.entity(eid) or {}
         view = store.asof(eid, at)
         latest, cal = enrich_facts(view.facts, view.latest_facts())
-        ev = view.events
-        ev = ev[(ev["known_at"] > lo) & (ev["known_at"] <= at)].copy()
         fil = filings[filings["entity_id"] == eid]
-        ev = ev.merge(fil[["accession", "filing_date"]], on="accession", how="left")
-        ev["item_title"] = ev["item_code"].map(ITEM_TITLES)
+        ev_all = view.events[view.events["known_at"] <= at]
+        ev_all = ev_all.merge(fil[["accession", "filing_date"]], on="accession", how="left")
+        ev_all["item_title"] = ev_all["item_code"].map(ITEM_TITLES)
+        ev = ev_all[ev_all["known_at"] > lo]
         former = []
         if ent.get("former_names"):
             former = [f["name"] for f in json.loads(ent["former_names"]) if f.get("name")]
@@ -149,6 +150,7 @@ def load_snapshot(
             facts_all=view.facts,
             calendar=cal,
             events=ev.reset_index(drop=True),
+            events_all=ev_all.reset_index(drop=True),
             filings=fil.reset_index(drop=True),
             officers=officers[officers["entity_id"] == eid].reset_index(drop=True),
             spans=spans[(spans["entity_id"] == eid) & (spans["known_at"] <= at)].reset_index(

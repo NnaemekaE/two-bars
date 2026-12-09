@@ -132,9 +132,121 @@ def test_absence_checks(intc, template_briefs) -> None:
         }
     )
     assert check_claim(intc, "t", filed).status == "failed"
+    # A true claim over a window that ends before the snapshot is stale, not failed.
     early = absence.text.replace("December 31, 2025", "June 30, 2025")
     r = check_claim(intc, "t", absence.model_copy(update={"text": early}))
-    assert r.status in ("stale", "failed")
+    assert r.status == "stale" and "not at the snapshot" in r.reason
+
+
+def _absence(company, code: str, months: str, end: str = "December 31, 2025"):
+    from twobars.snapshot import events as ev8k
+
+    text = (
+        f"No 8-K reporting Item {code} ({ev8k.title(code)}) was filed in the {months} months "
+        f"before {end}."
+    )
+    cite = Cite(section="8-K index", url=ev8k.edgar_8k_index_url(company.cik))
+    return _check(company, text, "event", cite)
+
+
+def test_absence_uses_the_window_the_sentence_states(snap, intc) -> None:
+    # INTC reported Item 5.02 on 2025-02-28 and 2025-11-12.
+    assert _absence(intc, "5.02", "1").status == "verified"
+    r = _absence(intc, "5.02", "3")
+    assert r.status == "failed" and "2025-11-12" in r.reason
+    r = _absence(intc, "5.02", "12", "March 3, 2025")
+    assert r.status == "failed" and "2025-02-28" in r.reason
+    # AMD reported Item 5.03 on 2024-02-20: outside 12 months, inside 24.
+    amd = next(c for c in snap.companies.values() if c.ticker == "AMD")
+    assert _absence(amd, "5.03", "12").status == "verified"
+    r = _absence(amd, "5.03", "24")
+    assert r.status == "failed" and "2024-02-20" in r.reason
+    assert _absence(amd, "5.03", "twenty-four").status == "failed"
+    # A window that starts before the 8-K data begins cannot be checked.
+    r = _absence(intc, "4.01", "48")
+    assert r.status == "unchecked" and "before the 8-K data begins" in r.reason
+    # A window that ends after the snapshot fails.
+    r = _absence(intc, "4.01", "12", "March 31, 2026")
+    assert r.status == "failed" and "after the snapshot" in r.reason
+
+
+def test_older_true_event_is_stale_not_cut(intc) -> None:
+    text = (
+        "On August 22, 2024, Intel filed an 8-K reporting Item 5.02 (Departure of Directors or "
+        "Certain Officers; Election of Directors; Appointment of Certain Officers; "
+        "Compensatory Arrangements of Certain Officers)."
+    )
+    cite = Cite(accession="0000050863-24-000134", section="8-K Item 5.02")
+    r = _check(intc, text, "event", cite)
+    assert r.status == "stale" and "freshness" in r.reason
+
+
+def test_impossible_date_fails_the_sentence_without_raising(intc) -> None:
+    cite = Cite(accession=EIGHT_K_202, section="8-K Item 2.02")
+    r = _check(intc, "On February 29, 2025, Intel filed an 8-K reporting Item 2.02.", "event", cite)
+    assert r.status == "failed" and "not a calendar date: February 29, 2025" in r.reason
+
+
+def test_a_real_quote_never_verifies_an_uncheckable_sentence(intc) -> None:
+    text = "Intel agreed to be acquired by a competitor for $90 billion."
+    real = Cite(accession=EIGHT_K_202, section="8-K Item 2.02", span="Results of Operations")
+    r = _check(intc, text, "event", real)
+    assert r.status == "unchecked"
+    r = _check(intc, text, "event", real.model_copy(update={"span": "of"}))
+    assert r.status == "failed" and "too short" in r.reason
+
+
+def test_every_part_of_a_sentence_must_be_checked(intc) -> None:
+    second = "Revenue for fiscal 2024 was $53.1 billion, and operating income was $99.0 billion."
+    r = _check(intc, second, cite=_fig_cite())
+    assert r.status == "unchecked" and "operating income $99.0 billion" in r.reason
+    clause = "Revenue for fiscal 2024 was $53.1 billion, and it opened three new factories."
+    r = _check(intc, clause, cite=_fig_cite())
+    assert r.status == "unchecked" and "coverage" in r.reason
+    hedged = (
+        "Revenue for fiscal 2024 was $53.1 billion and the company plans to cut 20% of its "
+        "workforce next quarter."
+    )
+    assert _check(intc, hedged, cite=_fig_cite()).status == "unchecked"
+    # Negation and an unparsed direction word change the claim, so they are not filler.
+    negated = "Revenue for fiscal 2024 was not $53.1 billion."
+    assert _check(intc, negated, cite=_fig_cite()).status == "unchecked"
+    implied = "Revenue rose to $53.1 billion in fiscal 2024."
+    assert _check(intc, implied, cite=_fig_cite()).status == "unchecked"
+    # The template forms stay fully covered.
+    assert _check(intc, "Revenue for fiscal 2024 was $53.1 billion.", cite=_fig_cite()).status == (
+        "verified"
+    )
+
+
+def test_inference_is_read_from_the_words_not_the_declared_type(intc) -> None:
+    text = "Revenue for fiscal 2024 was $53.1 billion, so the company will likely buy new tools."
+    r = _check(intc, text, "figure", _fig_cite())
+    assert r.status == "verified" and r.kind == "inference:amount"
+    given = (
+        "Given that on October 23, 2025, Intel filed an 8-K reporting Item 2.02, leadership "
+        "priorities may be changing."
+    )
+    cite = Cite(accession=EIGHT_K_202, section="8-K Item 2.02")
+    r = _check(intc, given, "inference", cite)
+    assert r.status == "verified" and r.kind == "inference:event"
+    because = "Because revenue was $53,101 million in fiscal 2024, budgets are likely under review."
+    r = _check(intc, because, "inference", _fig_cite())
+    assert r.status == "verified" and r.kind == "inference:amount"
+
+
+def test_a_quoted_xbrl_value_is_a_receipt(intc) -> None:
+    text = "Revenue for fiscal 2024 was $53.1 billion."
+    cite = _fig_cite().model_copy(update={"span": "53,101,000,000 USD"})
+    assert _check(intc, text, cite=cite).status == "verified"
+
+
+def test_absence_and_person_cite_the_index_or_record_by_section(intc) -> None:
+    from twobars.bar1.citation import check_citation
+
+    assert check_citation(intc, "absence", Cite(section="8-K index"), None).passed
+    assert check_citation(intc, "person", Cite(section="Wikidata P169"), None).passed
+    assert not check_citation(intc, "absence", Cite(section="10-K"), None).passed
 
 
 def test_filing_date_checks(intc) -> None:
@@ -224,6 +336,12 @@ def test_status_precedence() -> None:
     assert status_from([ok, pending])[0] == "unchecked"
     assert status_from([ok, fresh_fail])[0] == "stale"
     assert status_from([Check("citation", True, "ok")])[0] == "unchecked"
+    # A quote or caption corroborates; it never verifies a sentence on its own.
+    corroboration = [Check("citation", True, "ok"), Check("quote", True, "ok")]
+    assert status_from(corroboration)[0] == "unchecked"
+    assert status_from([*corroboration, Check("caption", True, "ok")])[0] == "unchecked"
+    # Stale needs a content check that passed.
+    assert status_from([Check("citation", True, "ok"), fresh_fail])[0] == "unchecked"
     assert status_from([ok, Check("citation", True, "ok")])[0] == "verified"
 
 
