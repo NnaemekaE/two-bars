@@ -90,7 +90,11 @@ def test_banner_states_what_is_measured_and_what_is_not() -> None:
 def test_site_records_the_results_sha() -> None:
     sha = site.results_sha((REPO / "RESULTS.md").read_text("utf-8"))
     assert re.fullmatch(r"[0-9a-f]{40}(-dirty)?|unknown", sha)
-    assert sha in (SITE / "index.html").read_text("utf-8")
+    page = (SITE / "index.html").read_text("utf-8")
+    assert sha in page
+    # The short SHA on the page keeps the -dirty mark, so it never reads cleaner than the run.
+    short = sha[:7] + ("-dirty" if sha.endswith("-dirty") else "")
+    assert f'<code title="{sha}">{short}</code>' in page
 
 
 def test_glance_tables_repeat_results_md(pipeline_run) -> None:
