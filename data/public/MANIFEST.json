@@ -1,10 +1,11 @@
 {
   "built_utc": "2026-12-09T06:17:33Z",
   "documents_note": [
-    "pending: SEC_USER_AGENT is not set. www.sec.gov serves filing documents only to a User-Agent that names a person and a contact (HTTP 403 otherwise). Run SEC_USER_AGENT='Your Name you@example.org' make snapshot && make results."
+    "",
+    "10-Q Part I Item 2 heading not found"
   ],
   "documents_status": [
-    "pending"
+    "fetched"
   ],
   "event_window": [
     "2024-12-31T23:59:59+00:00",
@@ -12,12 +13,12 @@
   ],
   "files": {
     "company_qids.csv": {
-      "rows": 0,
-      "sha256": "fc9c490f04403102bbfe994a6524d84950cc3856d2f979162b56aae4b4f8b2aa"
+      "rows": 30,
+      "sha256": "0bb1254ef9a8df83e30a6384867acdad9526f28c8ef67033d54fdb2d580ed207"
     },
     "documents.csv": {
       "rows": 16,
-      "sha256": "3d8150ccea99974c0ad05821b0ad9676d00b5e92c80c6143fbcae572a47ee6c8"
+      "sha256": "e993a2c33d96fa8c77c872098d90947acfd61e01b0da8d50c19b96cdbf8a2fdc"
     },
     "lookalike_walk.csv": {
       "rows": 115,
@@ -28,8 +29,8 @@
       "sha256": "a2a25314eb048e7a0e77e777f6e3f511beda4adde4e6985f40d6ab1f0b843419"
     },
     "officers.parquet": {
-      "rows": 0,
-      "sha256": "014f1d6a10dbbd1165a23290ae29e17d6374861843b89f0ebfe33678d8b87a48"
+      "rows": 68,
+      "sha256": "c05cb4f19081e5a864db837fe73a07d41792f022784499e2eb8cc8a7c7c72b2c"
     },
     "peer_entities.parquet": {
       "rows": 21,
@@ -48,8 +49,8 @@
       "sha256": "d27d63898144d853315811cf1218247344aab38cc5eed95f2ffb167a0dd7c014"
     },
     "spans.parquet": {
-      "rows": 0,
-      "sha256": "89ca1ea5d87dd97bea7d5a97f9b9215b78f37068ed2797994687d32a6dad78e1"
+      "rows": 291,
+      "sha256": "cd985bba33e49dcd9a2ba02c15c637da636936565ee17cdcee715fac96170577"
     },
     "targets.csv": {
       "rows": 8,
@@ -57,11 +58,11 @@
     }
   },
   "generated_by": "make snapshot (python -m twobars.snapshot.build)",
-  "last_run": "rebuild",
-  "last_run_utc": "2026-12-09T06:17:33Z",
-  "officers_note": "pending: WIKIDATA_USER_AGENT is not set. Wikimedia's robot policy refuses a User-Agent without contact information (HTTP 403); set WIKIDATA_USER_AGENT to 'two-bars/0.1 (<your contact>)' and run `make snapshot`.",
-  "officers_status": "pending",
-  "sec_requests_last_run": 0,
+  "last_run": "pinned",
+  "last_run_utc": "2026-12-09T08:56:52Z",
+  "officers_note": "",
+  "officers_status": "fetched",
+  "sec_requests_last_run": 16,
   "snapshot_at": "2025-12-31T23:59:59+00:00",
   "sources": {
     "companyfacts": "https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json",
@@ -74,5 +75,5 @@
     "wikidata": "https://query.wikidata.org/sparql"
   },
   "submissions_fetched_for_sic": 562,
-  "wikidata_retrieved_at": null
+  "wikidata_retrieved_at": "2026-12-09T08:56:30.646932+00:00"
 }
