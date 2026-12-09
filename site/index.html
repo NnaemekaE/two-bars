@@ -14,14 +14,14 @@
     <span class="label">ILLUSTRATIVE</span>: the briefs on this page are deterministic templates
     written from public SEC data, not model output.
     <span class="label">MEASURED</span>: checks and verbs come from <code>make results</code> at
-    commit <code title="e93587d0ab1fcc67660bf42548983445f7d16cbe">e93587d</code>; counts marked known by construction
+    commit <code title="333bfc1f51408d36b886623d60a28e53ce87b9a5">333bfc1</code>; counts marked known by construction
     are not measured. Templates are written from the same facts the checks read, so their
     results test the checker, not any generator.
     <span class="label">DRAFT v0.1</span>: the rubric will have one rater; no labels exist yet.
     <span class="label">NOT A CLAIM</span>: nothing here describes any vendor's product, data,
     terms, or methods, or any company's prospects.
     LLM briefs: pending run (<code>make llm</code>); none is shown or summarized here.
-    <br>10-K and 10-Q quotes: pending. www.sec.gov sends filing documents only to a program whose User-Agent names a person and a contact, and this repository ships no one's contact. Receipts show the XBRL fact or the 8-K item instead. To fetch them: <code>SEC_USER_AGENT=&#x27;Your Name you@example.org&#x27; make snapshot &amp;&amp; make results</code>.
+    <br>10-K and 10-Q quotes: 291 short spans (at most 40 words each) from the latest 10-K and 10-Q.
   </div>
 </header>
 <main>
@@ -55,7 +55,7 @@ discovery question, or gets cut.</p>
     <td><a href="brief/MU.html">Micron Technology (MU)</a></td>
     <td>semiconductors</td>
     <td>Grounded, sample 1 (template)</td>
-    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to Micron Technology: yes (criterion 1; 11 anchors in 172 words, density 6.40).</td>
+    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to Micron Technology: yes (criterion 1; 12 anchors in 172 words, density 6.98).</td>
     <td>6 say it, 3 show the math, 2 ask it, 0 check first, 0 cut.</td>
   </tr>
   
@@ -79,7 +79,7 @@ discovery question, or gets cut.</p>
     <td><a href="brief/EMR.html">Emerson Electric (EMR)</a></td>
     <td>industrial machinery</td>
     <td>Grounded, sample 1 (template)</td>
-    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to Emerson Electric: yes (criterion 1; 7 anchors in 162 words, density 4.32).</td>
+    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to Emerson Electric: yes (criterion 1; 8 anchors in 162 words, density 4.94).</td>
     <td>5 say it, 3 show the math, 2 ask it, 0 check first, 0 cut.</td>
   </tr>
   
@@ -87,7 +87,7 @@ discovery question, or gets cut.</p>
     <td><a href="brief/MMM.html">3M (MMM)</a></td>
     <td>industrial machinery</td>
     <td>Grounded, sample 1 (template)</td>
-    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to 3M: yes (criterion 1; 4 anchors in 169 words, density 2.37).</td>
+    <td>Bar 1: correct. Bar 2: 1 of 6 criteria, not actionable (known by construction, not hand-annotated); it lacks a dated reason to act now, a role to engage, a next step with an owner and a timeframe, a stake sized from the company&#39;s own numbers, and a statement of what would change the recommendation. Specific to 3M: yes (criterion 1; 5 anchors in 169 words, density 2.96).</td>
     <td>6 say it, 3 show the math, 2 ask it, 0 check first, 0 cut.</td>
   </tr>
   
@@ -110,8 +110,8 @@ discovery question, or gets cut.</p>
 <tr><td>Lookalikes (4 per company)</td><td>32: exact SIC 24, 3-digit 3, 2-digit 5</td></tr>
 <tr><td>XBRL facts known at the snapshot, newest per annual, quarterly, or balance-sheet period; six- and nine-month year-to-date rows are not used (8 companies)</td><td>637</td></tr>
 <tr><td>8-K item rows in the 12 months before the snapshot (8 companies)</td><td>282</td></tr>
-<tr><td>10-K and 10-Q spans (Items 1, 1A, 7; 10-Q MD&amp;A)</td><td>0 (pending: www.sec.gov sends filing documents only to a program whose User-Agent names a person and a contact; run <code>SEC_USER_AGENT=&#x27;Your Name you@example.org&#x27; make snapshot &amp;&amp; make results</code>)</td></tr>
-<tr><td>CEO records (Wikidata)</td><td>0 (pending: Wikidata needs WIKIDATA_USER_AGENT with a contact; see docs)</td></tr>
+<tr><td>10-K and 10-Q spans (Items 1, 1A, 7; 10-Q MD&amp;A)</td><td>291</td></tr>
+<tr><td>CEO records (Wikidata)</td><td>68</td></tr>
 </table>
 <h3>Bar 1 on template briefs (checks MEASURED; briefs ILLUSTRATIVE)</h3>
 <p>Template briefs are deterministic text written from the snapshot, not model output.</p>
@@ -136,7 +136,7 @@ discovery question, or gets cut.</p>
 <tr><th>Planted error</th><th>Planted</th><th>Caught</th><th>Recall</th><th>95% CI (Wilson)</th></tr>
 <tr><td>Last year&#x27;s figure given as this year&#x27;s</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
 <tr><td>Figure moved to the wrong quarter or year</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
-<tr><td>Former CEO named as current</td><td>0</td><td>0</td><td>pending</td><td>pending: needs CEO records (WIKIDATA_USER_AGENT)</td></tr>
+<tr><td>Former CEO named as current</td><td>3</td><td>3</td><td>1.00</td><td>[0.44, 1.00]</td></tr>
 <tr><td>Rise and fall swapped</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
 <tr><td>Citation removed</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
 <tr><td>8-K event that never happened</td><td>10</td><td>10</td><td>1.00</td><td>[0.72, 1.00]</td></tr>
@@ -151,8 +151,8 @@ discovery question, or gets cut.</p>
 <table>
 <tr><th>Variant</th><th>Mean density</th><th>Briefs at or above the bar</th><th>Anchors</th><th>Lookalike collisions</th></tr>
 <tr><td>Name only</td><td>0.00</td><td>0 of 16</td><td>0</td><td>0</td></tr>
-<tr><td>Grounded</td><td>4.50</td><td>16 of 16</td><td>118</td><td>86</td></tr>
-<tr><td>Grounded plus specificity</td><td>3.70</td><td>16 of 16</td><td>190</td><td>155</td></tr>
+<tr><td>Grounded</td><td>4.65</td><td>16 of 16</td><td>122</td><td>86</td></tr>
+<tr><td>Grounded plus specificity</td><td>3.78</td><td>16 of 16</td><td>194</td><td>155</td></tr>
 </table>
 <h3>Bar 2 criteria 2 to 6 on template briefs (known by construction, not hand-annotated)</h3>
 <p>A template fills a next-step field only when its rule produced one, so these values are known from the generator. They are not human labels and never enter judge acceptance.</p>

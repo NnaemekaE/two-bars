@@ -69,8 +69,8 @@ data so every check and page runs today. The LLM briefs are pending a run (`make
 | Lookalikes (4 per company) | 32: exact SIC 24, 3-digit 3, 2-digit 5 |
 | XBRL facts known at the snapshot, newest per annual, quarterly, or balance-sheet period; six- and nine-month year-to-date rows are not used (8 companies) | 637 |
 | 8-K item rows in the 12 months before the snapshot (8 companies) | 282 |
-| 10-K and 10-Q spans (Items 1, 1A, 7; 10-Q MD&A) | 0 (pending: www.sec.gov sends filing documents only to a program whose User-Agent names a person and a contact; run `SEC_USER_AGENT='Your Name you@example.org' make snapshot && make results`) |
-| CEO records (Wikidata) | 0 (pending: Wikidata needs WIKIDATA_USER_AGENT with a contact; see docs) |
+| 10-K and 10-Q spans (Items 1, 1A, 7; 10-Q MD&A) | 291 |
+| CEO records (Wikidata) | 68 |
 
 ### Bar 1 on template briefs (checks MEASURED; briefs ILLUSTRATIVE)
 
@@ -101,7 +101,7 @@ Planted errors the checker should catch: up to 10 distinct mutated sentences per
 |---|---|---|---|---|
 | Last year's figure given as this year's | 10 | 10 | 1.00 | [0.72, 1.00] |
 | Figure moved to the wrong quarter or year | 10 | 10 | 1.00 | [0.72, 1.00] |
-| Former CEO named as current | 0 | 0 | pending | pending: needs CEO records (WIKIDATA_USER_AGENT) |
+| Former CEO named as current | 3 | 3 | 1.00 | [0.44, 1.00] |
 | Rise and fall swapped | 10 | 10 | 1.00 | [0.72, 1.00] |
 | Citation removed | 10 | 10 | 1.00 | [0.72, 1.00] |
 | 8-K event that never happened | 10 | 10 | 1.00 | [0.72, 1.00] |
@@ -119,8 +119,8 @@ Anchors per 100 words that match the company and none of its four lookalikes; th
 | Variant | Mean density | Briefs at or above the bar | Anchors | Lookalike collisions |
 |---|---|---|---|---|
 | Name only | 0.00 | 0 of 16 | 0 | 0 |
-| Grounded | 4.50 | 16 of 16 | 118 | 86 |
-| Grounded plus specificity | 3.70 | 16 of 16 | 190 | 155 |
+| Grounded | 4.65 | 16 of 16 | 122 | 86 |
+| Grounded plus specificity | 3.78 | 16 of 16 | 194 | 155 |
 
 ### Bar 2 criteria 2 to 6 on template briefs (known by construction, not hand-annotated)
 
