@@ -13,10 +13,13 @@
   <div class="banner">
     <span class="label">ILLUSTRATIVE</span>: the briefs on this page are deterministic templates
     written from public SEC data, not model output.
-    <span class="label">MEASURED</span>: every check, verb, and count comes from
-    <code>make results</code> at commit <code>b1f9dea6d52f5fbdde32b83d0641bc1d5815ae44-dirty</code>.
-    <span class="label">DRAFT v0.1</span>: the rubric has one rater, and its labels are pending.
-    <span class="label">NOT A CLAIM</span> about any company's prospects.
+    <span class="label">MEASURED</span>: checks and verbs come from <code>make results</code> at
+    commit <code title="2c748812606f490a392a12c153c8e8554e9ce58c-dirty">2c74881</code>; counts marked known by construction
+    are not measured. Templates are written from the same facts the checks read, so their
+    results test the checker, not any generator.
+    <span class="label">DRAFT v0.1</span>: the rubric will have one rater; no labels exist yet.
+    <span class="label">NOT A CLAIM</span>: nothing here describes any vendor's product, data,
+    terms, or methods, or any company's prospects.
     LLM briefs: pending run (`make llm`); none is shown or summarized here.
     <br>10-K and 10-Q quotes: pending. www.sec.gov sends filing documents only to a program whose User-Agent names a person and a contact, and this repository ships no one&#39;s contact. Receipts show the XBRL fact or the 8-K item instead. To fetch them: SEC_USER_AGENT=&#39;Your Name you@example.org&#39; make snapshot &amp;&amp; make results.
   </div>
@@ -716,7 +719,7 @@
 <tr><td>Snapshot instant (ASSUMPTION: end of the core data window)</td><td>2025-12-31T23:59:59+00:00</td></tr>
 <tr><td>Companies</td><td>8 (industrial_machinery: CAT, EMR, HON, MMM, semiconductors: ADI, AMD, INTC, MU)</td></tr>
 <tr><td>Lookalikes (4 per company)</td><td>32: exact SIC 24, 3-digit 3, 2-digit 5</td></tr>
-<tr><td>XBRL facts known at the snapshot, newest per period (8 companies)</td><td>637</td></tr>
+<tr><td>XBRL facts known at the snapshot, newest per annual, quarterly, or balance-sheet period; six- and nine-month year-to-date rows are not used (8 companies)</td><td>637</td></tr>
 <tr><td>8-K item rows in the 12 months before the snapshot (8 companies)</td><td>282</td></tr>
 <tr><td>10-K and 10-Q spans (Items 1, 1A, 7; 10-Q MD&amp;A)</td><td>0 (pending: www.sec.gov sends filing documents only to a program whose User-Agent names a person and a contact; run <code>SEC_USER_AGENT=&#x27;Your Name you@example.org&#x27; make snapshot &amp;&amp; make results</code>)</td></tr>
 <tr><td>CEO records (Wikidata)</td><td>0 (pending: Wikidata needs WIKIDATA_USER_AGENT with a contact; see docs)</td></tr>
@@ -729,13 +732,14 @@
 <tr><td>Grounded</td><td>16</td><td>173</td><td>173</td><td>32</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
 <tr><td>Grounded plus specificity</td><td>16</td><td>245</td><td>245</td><td>44</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
 </table>
-<p>Verified counts an inference (&quot;&lt;premise&gt;, so &lt;conclusion&gt;&quot;) by its premise; its conclusion is not checked and becomes a question (Ask it). No receipt: an inference with no premise from the record; nothing backs it, so it is Cut, but it is not shown to be false.</p>
+<p>Templates are written from the same facts the checks read, so these rows test the checker&#x27;s parsing and the rule wiring, not any generator. Verified counts an inference (&quot;&lt;premise&gt;, so &lt;conclusion&gt;&quot;) by its premise; its conclusion is not checked and becomes a question (Ask it). No receipt: an inference with no premise from the record; nothing backs it, so it is Cut, but it is not shown to be false.</p>
 <h3>Seller verbs on template briefs (MEASURED on ILLUSTRATIVE briefs)</h3>
 <table>
 <tr><th>Variant</th><th>Say it</th><th>Show the math</th><th>Ask it</th><th>Check first</th><th>Cut</th></tr>
 <tr><td>Name only</td><td>0</td><td>0</td><td>0</td><td>0</td><td>175</td></tr>
 <tr><td>Grounded</td><td>94</td><td>47</td><td>32</td><td>0</td><td>0</td></tr>
 <tr><td>Grounded plus specificity</td><td>132</td><td>69</td><td>44</td><td>0</td><td>0</td></tr>
+<tr><td>All briefs in this run</td><td>226</td><td>116</td><td>76</td><td>0</td><td>175</td></tr>
 </table>
 <h3>Mutation test (MEASURED)</h3>
 <p>Planted errors the checker should catch: up to 10 distinct mutated sentences per type, in the clean template briefs of both grounded variants (seed 20251231). A repeated sentence counts once. Caught means the mutated sentence is not verified; an inference labeled as a fact is caught when it is asked, not said.</p>
@@ -769,8 +773,8 @@
 <tr><td>Grounded</td><td>0 of 16</td><td>0 of 16</td><td>0 of 16</td><td>0 of 16</td><td>0 of 16</td></tr>
 <tr><td>Grounded plus specificity</td><td>16 of 16</td><td>16 of 16</td><td>16 of 16</td><td>16 of 16</td><td>16 of 16</td></tr>
 </table>
-<h3>Quadrant: correct by actionable (MEASURED on ILLUSTRATIVE briefs)</h3>
-<p>Correct: at least 90% of a brief&#x27;s sentences verified or stale. Actionable: at least 5 of 6 criteria (criterion 1 by anchor density; criteria 2 to 6 known by construction for template briefs). Thresholds are DRAFT v0.1.</p>
+<h3>Quadrant: correct by actionable (ILLUSTRATIVE briefs; Bar 1 and criterion 1 MEASURED, criteria 2 to 6 known by construction)</h3>
+<p>Correct: at least 90% of a brief&#x27;s sentences verified or stale. Actionable: at least 5 of 6 criteria (criterion 1 by anchor density; criteria 2 to 6 known by construction for template briefs). Thresholds are DRAFT v0.1. The template quadrant follows from the template design: the specific template fills every next-step field and the others fill none. It shows the two bars working end to end. It is not evidence about any model.</p>
 <table>
 <tr><th>Variant</th><th>Correct and actionable</th><th>Correct, not actionable</th><th>Not correct, actionable</th><th>Neither</th><th>Correct undecided</th></tr>
 <tr><td>Name only</td><td>0</td><td>0</td><td>0</td><td>16</td><td>0</td></tr>
@@ -790,6 +794,7 @@
 <tr><td>Says what would change the recommendation</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
 <tr><td>Bar 1 entailment: the cited source entails the sentence</td><td>PENDING_LABELS</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>pending human labels</td></tr>
 </table>
+<p>The table fills after <code>labels/briefs_48.csv</code> and <code>labels/claims_50.csv</code> are labeled by hand and <code>make llm</code> runs. A criterion is ACCEPTED only if the lower bound of the kappa interval is at least 0.60 and the leniency and verbosity checks pass; until then people score it.</p>
 <h3>Human audit of natural briefs</h3>
 <p>pending human labels: 30 LLM briefs are to be hand-audited and reported apart from the planted defects.</p>
 </div>

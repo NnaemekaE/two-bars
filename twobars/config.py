@@ -65,7 +65,9 @@ BOOTSTRAP_RESAMPLES = 2000
 CONFIDENCE_LEVEL = 0.95
 
 # Brief-level thresholds for the quadrant. ASSUMPTION (DRAFT v0.1).
-CORRECT_SHARE_BAR = 0.90  # share of factual sentences that verify
+# A brief is correct when this share of all its sentences (inferences included) is verified
+# or stale.
+CORRECT_SHARE_BAR = 0.90
 ACTIONABLE_CRITERIA_BAR = 5  # of 6 Bar 2 criteria
 
 # Rendering budget for a seller reading on a phone.

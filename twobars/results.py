@@ -68,6 +68,8 @@ STATUS_HEAD = (
     "| No receipt | Unchecked |"
 )
 STATUS_NOTES = [
+    "Templates are written from the same facts the checks read, so these rows test the "
+    "checker's parsing and the rule wiring, not any generator. "
     'Verified counts an inference ("<premise>, so <conclusion>") by its premise; its '
     "conclusion is not checked and becomes a question (Ask it). No receipt: an inference with no "
     "premise from the record; nothing backs it, so it is Cut, but it is not shown to be false.",
@@ -168,7 +170,8 @@ def snapshot_lines(r: Run, public: Path = PUBLIC) -> list[str]:
         f"| Companies | {len(targets)} ({sectors}) |",
         f"| Lookalikes (4 per company) | {len(looks)}: exact SIC {levels.get('4', 0)}, "
         f"3-digit {levels.get('3', 0)}, 2-digit {levels.get('2', 0)} |",
-        f"| XBRL facts known at the snapshot, newest per period (8 companies) | {facts} |",
+        "| XBRL facts known at the snapshot, newest per annual, quarterly, or balance-sheet "
+        f"period; six- and nine-month year-to-date rows are not used (8 companies) | {facts} |",
         f"| 8-K item rows in the 12 months before the snapshot (8 companies) | {events} |",
         f"| 10-K and 10-Q spans (Items 1, 1A, 7; 10-Q MD&A) | {span_note} |",
         f"| CEO records (Wikidata) | {off_note} |",
@@ -200,6 +203,10 @@ def bar1_lines(r: Run) -> list[str]:
         lines.append(
             f"| {VARIANT_TITLES[v]} | " + " | ".join(str(c[k]) for k in verbs.VERBS) + " |"
         )
+    total = verbs.counts([x for br in r.template + r.llm for x in br.results])
+    lines.append(
+        "| All briefs in this run | " + " | ".join(str(total[k]) for k in verbs.VERBS) + " |"
+    )
     lines.append("")
     return lines
 
@@ -275,12 +282,15 @@ def bar2_lines(r: Run) -> list[str]:
         lines.append(f"| {VARIANT_TITLES[v]} | " + " | ".join(cells) + " |")
     lines += [
         "",
-        "### Quadrant: correct by actionable (MEASURED on ILLUSTRATIVE briefs)",
+        "### Quadrant: correct by actionable (ILLUSTRATIVE briefs; Bar 1 and criterion 1 "
+        "MEASURED, criteria 2 to 6 known by construction)",
         "",
         f"Correct: at least {CORRECT_SHARE_BAR:.0%} of a brief's sentences verified or stale. "
         f"Actionable: at least {ACTIONABLE_CRITERIA_BAR} of 6 criteria (criterion 1 by anchor "
         "density; criteria 2 to 6 known by construction for template briefs). Thresholds are "
-        "DRAFT v0.1.",
+        "DRAFT v0.1. The template quadrant follows from the template design: the specific "
+        "template fills every next-step field and the others fill none. It shows the two bars "
+        "working end to end. It is not evidence about any model.",
         "",
         QUADRANT_HEAD.format(who=""),
         "|---" * 6 + "|",
@@ -405,6 +415,11 @@ def judge_lines(r: Run) -> list[str]:
             f"| {a.reason} |"
         )
     lines += [
+        "",
+        "The table fills after `labels/briefs_48.csv` and `labels/claims_50.csv` are labeled "
+        "by hand and `make llm` runs. A criterion is ACCEPTED only if the lower bound of the "
+        "kappa interval is at least 0.60 and the leniency and verbosity checks pass; until "
+        "then people score it.",
         "",
         "### Human audit of natural briefs",
         "",

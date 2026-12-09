@@ -67,6 +67,20 @@ def test_footer_counts_cover_every_sentence(pipeline_run) -> None:
         int(n) for n in re.findall(r"(\d+) (?:say it|show the math|ask it|check first|cut)", footer)
     ]
     assert len(nums) == 5 and sum(nums) == total
+    # The same totals are a row of the verb table in RESULTS.md, so the page adds no number.
+    row = "| All briefs in this run | " + " | ".join(str(n) for n in nums) + " |"
+    assert row in (REPO / "RESULTS.md").read_text("utf-8")
+
+
+def test_banner_states_what_is_measured_and_what_is_not() -> None:
+    for page in [SITE / "index.html", *sorted((SITE / "brief").glob("*.html"))]:
+        s = BeautifulSoup(page.read_text("utf-8"), "html.parser")
+        banner = s.select_one(".banner").get_text(" ")
+        banner = " ".join(banner.split())
+        assert "known by construction are not measured" in banner, page.name
+        assert "test the checker, not any generator" in banner, page.name
+        assert "any vendor's product, data, terms, or methods" in banner, page.name
+        assert "10-K and 10-Q quotes:" in banner, page.name
 
 
 def test_site_records_the_results_sha() -> None:

@@ -38,15 +38,15 @@ data so every check and page runs today. The LLM briefs are pending a run (`make
 - ILLUSTRATIVE: every brief here is the author's own generation. Template briefs are
   labeled "deterministic template, not a model". No text in this repository is presented as
   model output; LLM outputs exist only after `make llm` and are cached under `cache/llm/`.
-- DRAFT v0.1: the rubric (`RUBRIC_v0.1.md`) has one rater, disclosed. Labels are PENDING
-  HUMAN LABELS.
-- NOT A CLAIM: nothing here is a statement about any company's prospects. Inference
-  sentences are template wording, shown to test the checks.
-- MEASURED: the checks, the mutation test, anchor density, the quadrant on template briefs,
-  and the verb counts below come from `make results`. Numbers appear only between the
-  results markers.
-- Known by construction, not hand-annotated: Bar 2 criteria 2 to 6 for template briefs are
-  read off the fields the template filled in. They are never used as human labels.
+- DRAFT v0.1: the rubric (`RUBRIC_v0.1.md`) will have one rater (the author), disclosed. No
+  labels exist yet; the label files are PENDING HUMAN LABELS.
+- NOT A CLAIM: nothing here describes any vendor's product, data, terms, or methods, or any
+  company's prospects. Inference sentences are template wording, shown to test the checks.
+- MEASURED: the checks, the verbs, the mutation test, and anchor density come from
+  `make results`. Numbers appear only between the results markers.
+- Known by construction, not measured: Bar 2 criteria 2 to 6 for template briefs are read
+  off the fields the template filled in, so the template quadrant follows from the template
+  design. They are never used as human labels.
 
 ## Results
 
@@ -58,7 +58,7 @@ data so every check and page runs today. The LLM briefs are pending a run (`make
 | Snapshot instant (ASSUMPTION: end of the core data window) | 2025-12-31T23:59:59+00:00 |
 | Companies | 8 (industrial_machinery: CAT, EMR, HON, MMM, semiconductors: ADI, AMD, INTC, MU) |
 | Lookalikes (4 per company) | 32: exact SIC 24, 3-digit 3, 2-digit 5 |
-| XBRL facts known at the snapshot, newest per period (8 companies) | 637 |
+| XBRL facts known at the snapshot, newest per annual, quarterly, or balance-sheet period; six- and nine-month year-to-date rows are not used (8 companies) | 637 |
 | 8-K item rows in the 12 months before the snapshot (8 companies) | 282 |
 | 10-K and 10-Q spans (Items 1, 1A, 7; 10-Q MD&A) | 0 (pending: www.sec.gov sends filing documents only to a program whose User-Agent names a person and a contact; run `SEC_USER_AGENT='Your Name you@example.org' make snapshot && make results`) |
 | CEO records (Wikidata) | 0 (pending: Wikidata needs WIKIDATA_USER_AGENT with a contact; see docs) |
@@ -73,7 +73,7 @@ Template briefs are deterministic text written from the snapshot, not model outp
 | Grounded | 16 | 173 | 173 | 32 | 0 | 0 | 0 | 0 |
 | Grounded plus specificity | 16 | 245 | 245 | 44 | 0 | 0 | 0 | 0 |
 
-Verified counts an inference ("<premise>, so <conclusion>") by its premise; its conclusion is not checked and becomes a question (Ask it). No receipt: an inference with no premise from the record; nothing backs it, so it is Cut, but it is not shown to be false.
+Templates are written from the same facts the checks read, so these rows test the checker's parsing and the rule wiring, not any generator. Verified counts an inference ("<premise>, so <conclusion>") by its premise; its conclusion is not checked and becomes a question (Ask it). No receipt: an inference with no premise from the record; nothing backs it, so it is Cut, but it is not shown to be false.
 
 ### Seller verbs on template briefs (MEASURED on ILLUSTRATIVE briefs)
 
@@ -82,6 +82,7 @@ Verified counts an inference ("<premise>, so <conclusion>") by its premise; its 
 | Name only | 0 | 0 | 0 | 0 | 175 |
 | Grounded | 94 | 47 | 32 | 0 | 0 |
 | Grounded plus specificity | 132 | 69 | 44 | 0 | 0 |
+| All briefs in this run | 226 | 116 | 76 | 0 | 175 |
 
 ### Mutation test (MEASURED)
 
@@ -122,9 +123,9 @@ A template fills a next-step field only when its rule produced one, so these val
 | Grounded | 0 of 16 | 0 of 16 | 0 of 16 | 0 of 16 | 0 of 16 |
 | Grounded plus specificity | 16 of 16 | 16 of 16 | 16 of 16 | 16 of 16 | 16 of 16 |
 
-### Quadrant: correct by actionable (MEASURED on ILLUSTRATIVE briefs)
+### Quadrant: correct by actionable (ILLUSTRATIVE briefs; Bar 1 and criterion 1 MEASURED, criteria 2 to 6 known by construction)
 
-Correct: at least 90% of a brief's sentences verified or stale. Actionable: at least 5 of 6 criteria (criterion 1 by anchor density; criteria 2 to 6 known by construction for template briefs). Thresholds are DRAFT v0.1.
+Correct: at least 90% of a brief's sentences verified or stale. Actionable: at least 5 of 6 criteria (criterion 1 by anchor density; criteria 2 to 6 known by construction for template briefs). Thresholds are DRAFT v0.1. The template quadrant follows from the template design: the specific template fills every next-step field and the others fill none. It shows the two bars working end to end. It is not evidence about any model.
 
 | Variant | Correct and actionable | Correct, not actionable | Not correct, actionable | Neither | Correct undecided |
 |---|---|---|---|---|---|
@@ -147,6 +148,8 @@ pending run: 48 of 48 briefs have no cached output. Command: `make llm` (default
 | Sizes the stake from the account's own numbers | PENDING_LABELS | n/a | n/a | n/a | n/a | n/a | pending human labels |
 | Says what would change the recommendation | PENDING_LABELS | n/a | n/a | n/a | n/a | n/a | pending human labels |
 | Bar 1 entailment: the cited source entails the sentence | PENDING_LABELS | n/a | n/a | n/a | n/a | n/a | pending human labels |
+
+The table fills after `labels/briefs_48.csv` and `labels/claims_50.csv` are labeled by hand and `make llm` runs. A criterion is ACCEPTED only if the lower bound of the kappa interval is at least 0.60 and the leniency and verbosity checks pass; until then people score it.
 
 ### Human audit of natural briefs
 
