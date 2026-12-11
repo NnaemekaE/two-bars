@@ -257,7 +257,7 @@ day: 291 spans of at most 40 words from 14 of the 16 documents, and 68 CEO state
 companies (7 of the 8 targets). www.sec.gov sends filing documents only to a program whose
 User-Agent names a person and a contact, and Wikimedia asks the same. The operator supplied
 that User-Agent in the environment for the run. It is not written to the committed data, the
-manifest, or the response cache, and this repository ships no one's contact. To refresh, use
+manifest, or the response cache, and no committed file carries anyone's contact. To refresh, use
 your own name and contact:
 
 ```
